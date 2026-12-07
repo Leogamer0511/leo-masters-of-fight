@@ -1,0 +1,28 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  KIVY_NO_ARGS: "1"
+  KIVY_UNITTEST: "1"
+  KIVY_NO_FILELOG: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install kivy==2.3.2 pytest pyflakes
+      - name: Instalar Xvfb (display virtual exigido pelo SDL/Kivy)
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb
+      - name: Testes (pytest sob Xvfb)
+        run: xvfb-run -a python -m pytest tests/ -q
+      - name: Lint (pyflakes)
+        run: python -m pyflakes *.py tests/*.py
