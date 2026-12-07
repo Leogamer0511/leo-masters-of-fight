@@ -48,6 +48,10 @@ tests/          # testes de lógica (sem interface)
 
 ## Conteúdo implementado
 
+- **Missões Diárias**: 3 missões por dia geradas pela data (pool fixo,
+  sem sorteio pago — lutar, vencer, KOs, especiais, campanha,
+  Sobrevivência); recompensa fixa de XP ao completar e renovação
+  automática no dia seguinte.
 - Modo **Torneio (Copa Masters)**: chave de eliminação com 8 ou 16
   lutadores; dificuldade sobe por rodada (normal → difícil → chefão na
   final); partidas NPC vs NPC simuladas de verdade; derrota elimina.
