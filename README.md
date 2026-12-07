@@ -48,6 +48,10 @@ tests/          # testes de lógica (sem interface)
 
 ## Conteúdo implementado
 
+- Modo **Torneio (Copa Masters)**: chave de eliminação com 8 ou 16
+  lutadores; dificuldade sobe por rodada (normal → difícil → chefão na
+  final); partidas NPC vs NPC simuladas de verdade; derrota elimina.
+  Título dá 500 XP + 50 pontos + skin **Torneio** do lutador usado.
 - Modo **Sobrevivência**: ondas infinitas com dificuldade crescente
   (normal → difícil → chefão), 20% de vida recuperada por onda, +1 ponto
   de ranking por onda (teto de 10 por partida) e recorde salvo no perfil.
@@ -60,9 +64,10 @@ tests/          # testes de lógica (sem interface)
 - IA com **Fácil / Normal / Difícil / Chefão**, personalidade por classe
   (ninja evasivo, guerreiro agressivo, mago de longe, robô defensivo, dragão
   ofensivo) e chefões com 3 fases.
-- 23 personagens (Guerreiro, Ninja, Mago, Robô, Dragão), 4 skins por
-  personagem (Normal, Evoluída, Dourada, Lendária — desbloqueio claro por
-  nível), 3 habilidades passivas por classe, evolução (+5% stats por estágio).
+- 23 personagens (Guerreiro, Ninja, Mago, Robô, Dragão), 5 skins por
+  personagem (Normal, Evoluída, Dourada, Lendária, Torneio — desbloqueio
+  claro por nível/conquista), 3 habilidades passivas por classe, evolução
+  (+5% stats por estágio).
 - Campanha **Caminho dos Mestres**: 8 fases com diálogos, rivalidades,
   3 chefões exclusivos e recompensas.
 - 5 arenas: Cidade Neon, Floresta Antiga, Castelo Sombrio, Cratera do Vulcão
