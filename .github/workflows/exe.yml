@@ -6,13 +6,23 @@ on:
 jobs:
   exe:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # o runner não tem GPU (OpenGL 1.1 via GDI): durante a análise o
+      # PyInstaller importa kivy.core.window, que cria uma janela de verdade
+      # — o Kivy aborta sem GL 2.0+ e o build trava. O Mesa3D (llvmpipe)
+      # fornece OpenGL por software para a análise passar
+      - name: OpenGL por software (Mesa3D) para o runner sem GPU
+        uses: pyvista/setup-headless-display-action@v5
+        with:
+          pyvista: false
+          install-mesa3d-offscreen: false
 
       - name: Instalar dependências (Kivy + PyInstaller)
         run: |
