@@ -1,0 +1,85 @@
+# Masters of Fight
+
+Jogo de luta 2D retrô (8-bit/16-bit) feito em **Python + Kivy**.
+
+- **Plataformas:** Android (APK via Buildozer) e PC (Windows/Linux/Mac).
+- **Visual:** sprites pixel-art gerados por código (sem arquivos de imagem).
+- **Áudio:** músicas e efeitos chiptune sintetizados na primeira execução.
+
+## Como rodar no PC
+
+```bash
+pip install kivy==2.3.2
+python main.py
+```
+
+## Controles
+
+| Ação | Teclado (PC) | Android |
+|---|---|---|
+| Mover | A/D ou ←/→ | Joystick virtual (esquerda) |
+| Pular | W, ↑ ou Espaço | Botão PULO |
+| Ataque | J ou Z | Botão ATK |
+| Especial | K ou X | Botão ESP |
+| Dash/esquiva | L ou C | Botão DASH |
+| Defesa | S ou ↓ | Botão DEF (segurar) |
+| Pausa | ESC | Botão \|\| |
+
+## Estrutura
+
+```
+main.py         # app, loading, transições, fluxo de partidas
+characters.py   # 23 personagens, classes, skins, habilidades
+combat.py       # combate 1x1 (física, colisões, combos, KO, HUD)
+enemy_ai.py     # IA: 4 dificuldades + personalidade por classe
+maps.py         # 5 arenas com cenários procedurais
+menus.py        # menu, personagem, arena, campanha, ranking, settings
+profile.py      # perfil, XP, evolução, habilidades
+friends.py      # amigos (modo local) + mensagens predefinidas
+clubs.py        # clubes (modo local): cargos, missões, desafios
+audio.py        # síntese chiptune + gerenciador de som
+settings.py     # configurações persistidas
+sprites.py      # sprites pixel-art gerados por código
+game_state.py   # save/load JSON e progressão
+assets/         # sprites, animações, music, sfx, scenarios (gerados)
+docs/MULTIPLAYER.md  # arquitetura online futura
+tests/          # testes de lógica (sem interface)
+```
+
+## Conteúdo implementado
+
+- Combate 1x1 com dano real: alcance, startup/active/recovery, defesa (15% de
+  dano), knockback, combos com janela de tempo, energia especial, projéteis
+  (magos, dragões, robôs), KO, tempo de round, vitória/derrota/empate,
+  revanche.
+- IA com **Fácil / Normal / Difícil / Chefão**, personalidade por classe
+  (ninja evasivo, guerreiro agressivo, mago de longe, robô defensivo, dragão
+  ofensivo) e chefões com 3 fases.
+- 23 personagens (Guerreiro, Ninja, Mago, Robô, Dragão), 4 skins por
+  personagem (Normal, Evoluída, Dourada, Lendária — desbloqueio claro por
+  nível), 3 habilidades passivas por classe, evolução (+5% stats por estágio).
+- Campanha **Caminho dos Mestres**: 8 fases com diálogos, rivalidades,
+  3 chefões exclusivos e recompensas.
+- 5 arenas: Cidade Neon, Floresta Antiga, Castelo Sombrio, Cratera do Vulcão
+  e Arena Masters — cada uma com trilha e cenário próprios.
+- Progressão: XP, níveis (jogador e personagem), estatísticas, ranking com
+  divisões Bronze → Lenda.
+- Social local honesto: amigos e clubes funcionam neste aparelho (sem dados
+  online falsos). Arquitetura online real planejada em `docs/MULTIPLAYER.md`.
+- Áudio: música do menu, trilha por arena, efeitos de golpe/especial/KO,
+  volume separado de música e efeitos, opção de silenciar.
+
+## Gerar APK Android
+
+```bash
+pip install buildozer
+buildozer android debug
+```
+
+Requisitos: Linux/WSL com JDK, Android SDK/NDK (o Buildozer baixa o resto).
+
+## Testes
+
+```bash
+python -m pytest tests -q
+```

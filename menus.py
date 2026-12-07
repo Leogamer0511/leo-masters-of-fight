@@ -1,0 +1,544 @@
+"""menus.py - Telas de menu: principal, personagem, arena, campanha,
+ranking e configurações (com opções de áudio).
+"""
+from kivy.metrics import dp
+from kivy.uix.button import Button
+from kivy.uix.gridlayout import GridLayout
+from kivy.uix.label import Label
+from kivy.uix.screenmanager import Screen
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.slider import Slider
+from kivy.uix.switch import Switch
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.image import Image
+
+from audio import audio
+from characters import (CHARACTERS, get_character, character_palette,
+                        skills_of, char_level_skin_unlock, SKINS, SKIN_NAMES)
+from game_state import (state, save, character_data,
+                        is_character_unlocked, unlock_condition_text,
+                        unlock_skill, has_skill, set_skin)
+import maps
+from sprites import get_texture, CLASS_BASE
+
+ACCENT = (0.35, 0.25, 0.65, 0.95)
+ACCENT2 = (0.15, 0.45, 0.55, 0.95)
+BG = (0.07, 0.07, 0.12, 1)
+
+DIFF_LABELS = {"easy": "FÁCIL", "normal": "NORMAL", "hard": "DIFÍCIL",
+               "boss": "CHEFÃO"}
+
+
+def retro_btn(text, cb, height=dp(52), color=ACCENT, size_hint=(1, None),
+              font_size=dp(18)):
+    btn = Button(text=text, size_hint=size_hint, height=height,
+                 background_normal="", bold=True, font_size=font_size,
+                 background_color=color)
+    btn.bind(on_press=lambda *a: (audio.play_sfx("click"), cb()))
+    return btn
+
+
+def title_label(text, size=dp(30)):
+    lbl = Label(text=text, font_size=size, bold=True, color=(1, 0.9, 0.3, 1))
+    lbl.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
+    return lbl
+
+
+def info_label(text, size=dp(14)):
+    lbl = Label(text=text, font_size=size, color=(0.85, 0.85, 0.9, 1),
+                halign="left")
+    lbl.bind(size=lambda i, s: setattr(i, "text_size", s))
+    return lbl
+
+
+def app():
+    from kivy.app import App
+    return App.get_running_app()
+
+
+def sprite_image(char_def, skin="normal", height=dp(120)):
+    tex, tw, th = get_texture(CLASS_BASE[char_def["cls"]],
+                              character_palette(char_def, skin), "idle", 1)
+    img = Image(texture=tex, size_hint=(None, None),
+                size=(height * tw / th, height), allow_stretch=True)
+    img.mag_filter = "nearest"
+    return img
+
+
+# =========================================================== MENU PRINCIPAL
+
+class MainMenuScreen(Screen):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        layout = BoxLayout(orientation="vertical", padding=dp(24),
+                           spacing=dp(8))
+        with layout.canvas:
+            from kivy.graphics import Color, Rectangle
+            Color(*BG)
+            self._bg = Rectangle(pos=layout.pos, size=layout.size)
+        layout.bind(pos=lambda i, p: setattr(self._bg, "pos", p),
+                    size=lambda i, s: setattr(self._bg, "size", s))
+
+        layout.add_widget(title_label("MASTERS OF FIGHT", dp(44)))
+        layout.add_widget(info_label("O torneio dos grandes mestres",
+                                     dp(14)))
+
+        grid = GridLayout(cols=2, spacing=dp(8), size_hint_y=None,
+                          padding=(0, dp(10)))
+        grid.bind(minimum_height=grid.setter("height"))
+
+        items = [
+            ("LUTAR", lambda: app().open_screen("arena_select")),
+            ("CAMINHO DOS MESTRES", lambda: app().open_screen("campaign")),
+            ("SELECIONAR PERSONAGEM", self._go_char_select),
+            ("PERFIL", lambda: app().open_screen("profile")),
+            ("AMIGOS", lambda: app().open_screen("friends")),
+            ("CLUBES", lambda: app().open_screen("clubs")),
+            ("RANKING", lambda: app().open_screen("ranking")),
+            ("CONFIGURAÇÕES", lambda: app().open_screen("settings")),
+            ("OPÇÕES DE ÁUDIO", lambda: app().open_screen("settings")),
+        ]
+        for text, cb in items:
+            grid.add_widget(retro_btn(text, cb, color=ACCENT))
+
+        layout.add_widget(grid)
+        self.char_line = info_label("", dp(13))
+        layout.add_widget(self.char_line)
+        self.add_widget(layout)
+        self.bind(on_pre_enter=lambda *a: self._refresh())
+
+    def _refresh(self):
+        audio.play_music("menu")
+        s = state()
+        cid = s["selected_character"]
+        try:
+            c = get_character(cid)
+            cd = character_data(cid)
+            self.char_line.text = (
+                "Lutador: %s (%s)  |  Nível %d  |  Skin: %s" %
+                (c["name"], c["cls"].title(), cd["level"],
+                 SKIN_NAMES[cd["skin"]]))
+        except KeyError:
+            self.char_line.text = "Lutador não encontrado"
+
+    def _go_char_select(self):
+        app().open_char_select(mode="menu")
+
+
+# ========================================================= SELEÇÃO DE ARENA
+
+class ArenaSelectScreen(Screen):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        layout = BoxLayout(orientation="vertical", padding=dp(20),
+                           spacing=dp(10))
+        layout.add_widget(title_label("ESCOLHA A ARENA", dp(28)))
+        grid = GridLayout(cols=1, spacing=dp(8), size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        for a in maps.ARENAS:
+            btn = retro_btn("%s — %s" % (a["name"], a["desc"]),
+                            lambda aa=a: self._pick(aa), height=dp(56),
+                            color=ACCENT2)
+            grid.add_widget(btn)
+        scroll = ScrollView()
+        scroll.add_widget(grid)
+        layout.add_widget(scroll)
+        layout.add_widget(retro_btn("VOLTAR",
+                                    lambda: app().open_screen("menu"),
+                                    height=dp(44)))
+        self.add_widget(layout)
+
+    def _pick(self, arena):
+        cid = state()["selected_character"]
+        app().start_vs(cid, arena["id"])
+
+
+# ==================================================== SELEÇÃO DE PERSONAGEM
+
+class CharacterSelectScreen(Screen):
+    """Grade com todos os personagens, skins, stats e habilidades."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.mode = "menu"
+        self.selected = None
+        self.root_layout = BoxLayout(orientation="vertical", padding=dp(16),
+                                     spacing=dp(8))
+        self.add_widget(self.root_layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _rebuild(self):
+        rl = self.root_layout
+        rl.clear_widgets()
+        header = BoxLayout(size_hint_y=None, height=dp(40))
+        header.add_widget(title_label(
+            "SELECIONAR PERSONAGEM", dp(24)))
+        rl.add_widget(header)
+
+        body = BoxLayout(spacing=dp(10))
+        # grade de personagens
+        grid = GridLayout(cols=4, spacing=dp(6), size_hint=(0.62, 1),
+                          size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        for c in CHARACTERS:
+            unlocked = is_character_unlocked(c)
+            cd = character_data(c["id"])
+            label = "%s\n%s Nv%d" % (c["name"], c["cls"][:4].upper(),
+                                     cd["level"]) if unlocked else \
+                "%s\n🔒 %s" % (c["name"],
+                               unlock_condition_text(c)[:18])
+            btn = Button(text=label, size_hint_y=None, height=dp(64),
+                         font_size=dp(11), bold=True, background_normal="",
+                         background_color=(0.12, 0.35, 0.2, 0.9)
+                         if unlocked else (0.2, 0.2, 0.2, 0.9))
+            btn.bind(on_press=lambda inst, cc=c, u=unlocked:
+                     self._select(cc, u))
+            grid.add_widget(btn)
+        scroll = ScrollView()
+        scroll.add_widget(grid)
+        body.add_widget(scroll)
+
+        # painel de detalhes
+        self.detail = BoxLayout(orientation="vertical", spacing=dp(6),
+                                size_hint=(0.38, 1))
+        body.add_widget(self.detail)
+        rl.add_widget(body)
+        rl.add_widget(retro_btn("VOLTAR", lambda: app().open_screen("menu"),
+                                height=dp(44)))
+        if self.selected:
+            self._show_detail(self.selected)
+        else:
+            first = next(c for c in CHARACTERS if is_character_unlocked(c))
+            self._select(first, True)
+
+    def _select(self, char_def, unlocked):
+        self.selected = char_def
+        self.unlocked = unlocked
+        self._show_detail(char_def)
+
+    def _show_detail(self, c):
+        d = self.detail
+        d.clear_widgets()
+        unlocked = is_character_unlocked(c)
+        cd = character_data(c["id"])
+        d.add_widget(title_label(c["name"], dp(22)))
+        d.add_widget(info_label("%s — %s" % (c["cls"].title(), c["title"]),
+                                dp(13)))
+        d.add_widget(sprite_image(c, cd["skin"], dp(90)))
+        st = c["stats"]
+        d.add_widget(info_label(
+            "VIDA %d | VEL %d | FOR %.2f | DEF %.0f%% | EN %d" %
+            (st["hp"], st["speed"], st["power"], st["defense"] * 100,
+             st["energy"]), dp(12)))
+        d.add_widget(info_label("Especial: %s (dano %d, energia %d)" %
+                                (c["special"]["name"],
+                                 c["special"]["damage"],
+                                 c["special"]["cost"]), dp(12)))
+        if not unlocked:
+            d.add_widget(info_label("🔒 " + unlock_condition_text(c),
+                                    dp(13)))
+            d.add_widget(retro_btn("VOLTAR",
+                                   lambda: app().open_screen("menu"),
+                                   height=dp(44)))
+            return
+
+        # skins
+        skins_ui = char_level_skin_unlock(c["id"])
+        row = BoxLayout(size_hint_y=None, height=dp(36), spacing=dp(4))
+        for s in SKINS:
+            avail, ok = skins_ui[s]
+            text = SKIN_NAMES[s] if ok else "%s 🔒" % SKIN_NAMES[s]
+            b = Button(text=text, font_size=dp(10), background_normal="",
+                       background_color=(0.3, 0.25, 0.6, 0.9)
+                       if cd["skin"] == s else (0.15, 0.15, 0.25, 0.9))
+            if ok and cd["skin"] != s:
+                b.bind(on_press=lambda inst, ss=s: self._change_skin(c, ss))
+            row.add_widget(b)
+        d.add_widget(row)
+
+        # habilidades
+        for sk in skills_of(c):
+            has = has_skill(c["id"], sk["id"])
+            prefix = "✔ " if has else "🔒 Nv%d — " % sk["level"]
+            d.add_widget(info_label("%s%s: %s" % (prefix, sk["name"],
+                                                  sk["desc"]), dp(11)))
+            if not has and cd["level"] >= sk["level"]:
+                d.add_widget(retro_btn(
+                    "DESBLOQUEAR %s" % sk["name"],
+                    lambda s2=sk, cid=c["id"]: self._unlock_skill(cid, s2),
+                    height=dp(34), color=(0.1, 0.4, 0.35, 0.95)))
+
+        d.add_widget(retro_btn("ESCOLHER %s" % c["name"].upper(),
+                               lambda cc=c: self._confirm(cc),
+                               height=dp(48)))
+
+    def _change_skin(self, c, skin):
+        cd = character_data(c["id"])
+        if set_skin(c["id"], skin):
+            cd["skin"] = skin
+            audio.play_sfx("unlock")
+            self._show_detail(c)
+
+    def _unlock_skill(self, char_id, skill):
+        if unlock_skill(char_id, skill["id"]):
+            audio.play_sfx("unlock")
+            self._rebuild()
+            self._show_detail(get_character(char_id))
+
+    def _confirm(self, c):
+        state()["selected_character"] = c["id"]
+        save()
+        if self.mode == "campaign":
+            app().open_screen("campaign")
+        else:
+            app().open_screen("arena_select")
+
+
+# ============================================================== CAMPANHA
+
+CAMPAIGN = [
+    {"opp": "garruk", "arena": "city", "boss": False, "xp": 120,
+     "dialog": [("Garruk", "Então você é o novato que todo mundo comenta."),
+                ("Você", "Vim pelo título de Mestre. Sem atalhos."),
+                ("Garruk", "Prove no ringue. Cidade Neon, agora!")]},
+    {"opp": "mestre_sombra", "arena": "forest", "boss": True, "xp": 180,
+     "dialog": [("Mestre Sombra", "Shizu te ensinou a aparecer... eu ensino a desaparecer."),
+                ("Você", "Sombras não vencem a luz."),
+                ("Mestre Sombra", "A floresta vai esconder seus ossos.")]},
+    {"opp": "hakuro", "arena": "forest", "boss": False, "xp": 150,
+     "dialog": [("Hakuro", "Derrotar o Mestre Sombra chamou atenção."),
+                ("Você", "A próxima é a sua.")]} ,
+    {"opp": "titan9", "arena": "castle", "boss": True, "xp": 220,
+     "dialog": [("Titan-9", "OBJETIVO: ELIMINAR INTRUSO."),
+                ("Você", "Ferrugem também quebra."),
+                ("Titan-9", "BLINDAGEM: 100%. ERRO: SEU.")]},
+    {"opp": "grao_mestre", "arena": "castle", "boss": True, "xp": 300,
+     "dialog": [("Grão-Mestre Otto", "Vinte anos invicto neste castelo."),
+                ("Você", "Todo reinado chega ao fim."),
+                ("Grão-Mestre Otto", "Mostre-me o punho de um Mestre!")]},
+    {"opp": "vexis", "arena": "volcano", "boss": False, "xp": 260,
+     "dialog": [("Vexis", "O abismo sussurrou seu nome, desafiate."),
+                ("Você", "Então o abismo vai se calar.")]},
+    {"opp": "noxarion", "arena": "volcano", "boss": True, "xp": 380,
+     "dialog": [("Noxarion", "Nenhum mortal alcançou o eclipse."),
+                ("Você", "Hoje o sol nasce mais cedo."),
+                ("Noxarion", "VOE OU ARDA.")]},
+    {"opp": "omega", "arena": "masters", "boss": True, "xp": 600,
+     "dialog": [("OMEGA", "ARENA MASTERS. PROTOCOLO FINAL."),
+                ("Você", "Aqui termina a caminhada dos mestres."),
+                ("OMEGA", "VOCÊ É A ÚLTIMA VARIÁVEL. EXCLUINDO."),
+                ("Locutor", "TRÊS FASES. SEM MISERICÓRDIA. LUTEM!")]},
+]
+
+
+class CampaignScreen(Screen):
+    """CAMINHO DOS MESTRES: fases, diálogos e recompensas."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.layout = BoxLayout(orientation="vertical", padding=dp(20),
+                                spacing=dp(8))
+        self.add_widget(self.layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _rebuild(self):
+        rl = self.layout
+        rl.clear_widgets()
+        camp = state()["campaign"]
+        rl.add_widget(title_label("CAMINHO DOS MESTRES", dp(26)))
+        rl.add_widget(info_label(
+            "Fase atual: %d de %d — vença para avançar e receber XP." %
+            (camp["stage"] + 1, len(CAMPAIGN)), dp(13)))
+        grid = GridLayout(cols=1, spacing=dp(6), size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        for i, stage in enumerate(CAMPAIGN):
+            c = get_character(stage["opp"])
+            done = i < camp["stage"]
+            current = i == camp["stage"]
+            label = "%s — %s%s" % (
+                c["name"], c["title"],
+                "  (CONCLUÍDA)" if done else
+                ("  (BOSS)" if stage["boss"] and current else ""))
+            if current:
+                btn = retro_btn("▶ %s" % label,
+                                lambda si=i: self._dialog(si),
+                                color=(0.15, 0.5, 0.3, 0.95))
+            else:
+                btn = Button(text=label, size_hint=(1, None), height=dp(44),
+                             disabled=True, background_normal="",
+                             font_size=dp(13))
+            grid.add_widget(btn)
+        scroll = ScrollView()
+        scroll.add_widget(grid)
+        rl.add_widget(scroll)
+        rl.add_widget(retro_btn("TROCAR PERSONAGEM",
+                                lambda: app().open_char_select("campaign"),
+                                height=dp(44), color=ACCENT2))
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: app().open_screen("menu"),
+                                height=dp(44)))
+
+    def _dialog(self, stage_i):
+        stage = CAMPAIGN[stage_i]
+        rl = self.layout
+        rl.clear_widgets()
+        rl.add_widget(title_label("ANTES DA LUTA", dp(24)))
+        for speaker, text in stage["dialog"]:
+            rl.add_widget(info_label("%s: “%s”" % (speaker, text), dp(14)))
+        rl.add_widget(retro_btn("LUTAR!",
+                                lambda: app().start_campaign(stage_i),
+                                color=(0.6, 0.2, 0.2, 0.95)))
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: self._rebuild(), height=dp(44)))
+
+
+# ================================================================ RANKING
+
+DIVISIONS = [
+    ("Bronze", 0), ("Prata", 200), ("Ouro", 450), ("Platina", 750),
+    ("Diamante", 1100), ("Mestre", 1500), ("Lenda", 2000),
+]
+
+LADDER_NPCS = [
+    ("ShadowKingBR", 2350), ("Otto_eterno", 2100), ("Noctis", 1850),
+    ("PixelDrago", 1600), ("FuriaSC", 1400), ("Mestre_Kanji", 1200),
+    ("LuaNeon", 950), ("TitaBR", 700), ("Novato99", 300), ("PunchGirl", 120),
+]
+
+
+def division_of(points):
+    div = DIVISIONS[0][0]
+    for name, pts in DIVISIONS:
+        if points >= pts:
+            div = name
+    return div
+
+
+class RankingScreen(Screen):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.layout = BoxLayout(orientation="vertical", padding=dp(20),
+                                spacing=dp(8))
+        self.add_widget(self.layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _rebuild(self):
+        rl = self.layout
+        rl.clear_widgets()
+        rl.add_widget(title_label("RANKING", dp(26)))
+        p = state()["player"]
+        rl.add_widget(info_label(
+            "Você: %d pontos — Divisão %s (%d vitórias / %d derrotas)" %
+            (p["points"], division_of(p["points"]), p["wins"], p["losses"]),
+            dp(14)))
+        rows = [(p["name"], p["points"], True)] + \
+            [(n, pts, False) for n, pts in LADDER_NPCS]
+        rows.sort(key=lambda r: -r[1])
+        grid = GridLayout(cols=1, spacing=dp(4), size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        for i, (name, pts, me) in enumerate(rows):
+            grid.add_widget(Button(
+                text="%2d. %s — %d pts [%s]%s" %
+                (i + 1, name, pts, division_of(pts),
+                 "  ← VOCÊ" if me else ""),
+                size_hint=(1, None), height=dp(36), disabled=True,
+                background_normal="", font_size=dp(12),
+                background_color=(0.2, 0.3, 0.2, 0.8) if me else
+                (0.1, 0.1, 0.16, 0.8)))
+        scroll = ScrollView()
+        scroll.add_widget(grid)
+        rl.add_widget(scroll)
+        rl.add_widget(info_label(
+            "Divisões: " + " → ".join(d[0] for d in DIVISIONS) +
+            "  (escada local; sincronizada quando o modo online existir)",
+            dp(11)))
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: app().open_screen("menu"),
+                                height=dp(44)))
+
+
+# ========================================================== CONFIGURAÇÕES
+
+class SettingsScreen(Screen):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        layout = BoxLayout(orientation="vertical", padding=dp(20),
+                           spacing=dp(10))
+        layout.add_widget(title_label("CONFIGURAÇÕES", dp(26)))
+
+        layout.add_widget(info_label("Opções de áudio", dp(16)))
+        row_m = BoxLayout(size_hint_y=None, height=dp(36))
+        row_m.add_widget(info_label("Volume da música", dp(14)))
+        self.sl_music = Slider(min=0, max=1, value=0.7)
+        self.sl_music.bind(value=self._set_music)
+        row_m.add_widget(self.sl_music)
+        layout.add_widget(row_m)
+
+        row_s = BoxLayout(size_hint_y=None, height=dp(36))
+        row_s.add_widget(info_label("Volume dos efeitos", dp(14)))
+        self.sl_sfx = Slider(min=0, max=1, value=0.9)
+        self.sl_sfx.bind(value=self._set_sfx)
+        row_s.add_widget(self.sl_sfx)
+        layout.add_widget(row_s)
+
+        row_mute = BoxLayout(size_hint_y=None, height=dp(36))
+        row_mute.add_widget(info_label("Silenciar tudo", dp(14)))
+        self.sw_mute = Switch()
+        self.sw_mute.bind(active=self._set_mute)
+        row_mute.add_widget(self.sw_mute)
+        layout.add_widget(row_mute)
+
+        layout.add_widget(info_label("Dificuldade padrão da IA", dp(16)))
+        row_d = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
+        self.diff_buttons = {}
+        for key, label in DIFF_LABELS.items():
+            b = Button(text=label, font_size=dp(12), bold=True,
+                       background_normal="")
+            b.bind(on_press=lambda inst, k=key: self._set_diff(k))
+            self.diff_buttons[key] = b
+            row_d.add_widget(b)
+        layout.add_widget(row_d)
+
+        layout.add_widget(retro_btn("APAGAR SAVE (reiniciar progresso)",
+                                    self._reset_save, height=dp(44),
+                                    color=(0.5, 0.15, 0.15, 0.95)))
+        layout.add_widget(retro_btn("VOLTAR",
+                                    lambda: app().open_screen("menu"),
+                                    height=dp(44)))
+        self.add_widget(layout)
+        self.bind(on_pre_enter=lambda *a: self._refresh())
+
+    def _refresh(self):
+        from settings import music_volume, sfx_volume, muted, difficulty
+        self.sl_music.value = music_volume()
+        self.sl_sfx.value = sfx_volume()
+        self.sw_mute.active = muted()
+        for k, b in self.diff_buttons.items():
+            b.background_color = (0.3, 0.25, 0.6, 0.95) if \
+                k == difficulty() else (0.15, 0.15, 0.25, 0.9)
+
+    def _set_music(self, inst, val):
+        from settings import set
+        set("music_volume", float(val))
+        audio.apply_volume()
+
+    def _set_sfx(self, inst, val):
+        from settings import set
+        set("sfx_volume", float(val))
+
+    def _set_mute(self, inst, val):
+        from settings import set
+        set("muted", bool(val))
+        audio.apply_volume()
+        if not val:
+            audio.play_music("menu")
+
+    def _set_diff(self, key):
+        from settings import set_difficulty
+        set_difficulty(key)
+        self._refresh()
+
+    def _reset_save(self, *a):
+        from game_state import reset
+        reset()
+        self._refresh()
