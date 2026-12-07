@@ -107,6 +107,7 @@ class Fighter:
         self.state = "idle"
         self.state_time = 0.0
         self.on_ground = True
+        self.gravity_mul = 1.0
         self.blocking = False
         self.attack = None
         self.attack_phase = ""
@@ -204,7 +205,7 @@ class Fighter:
 
         # física vertical
         if not self.on_ground or self.vy > 0:
-            self.vy -= GRAVITY * dt
+            self.vy -= GRAVITY * self.gravity_mul * dt
             self.y += self.vy * dt
             if self.y <= 0:
                 self.y = 0
@@ -382,6 +383,9 @@ class FightView(Widget):
             # modos com vida compartilhada (sobrevivência/boss rush)
             self.f1.hp = max(1.0, self.f1.max_hp * min(1.0, p1_hp_frac))
         self.f2 = Fighter(self.char2, 900, -1, char_id=p2_id, boss=boss)
+        gm = self.arena.get("gravity_mul", 1.0)
+        self.f1.gravity_mul = gm
+        self.f2.gravity_mul = gm
         if p2_name:
             self.p2_label = p2_name
         self.f1.view = self

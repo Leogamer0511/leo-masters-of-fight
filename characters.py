@@ -43,15 +43,21 @@ def _palette(skin="normal", a="2E6FB7", b="1B3958", s="E8B58C", h="3A2A1A",
         B = _hex("5A0E12")
         w = "B02020"
         g = "FF3B30"
+    elif skin == "verao":
+        A = _hex("1FB8A8")
+        B = _hex("0E5E58")
+        w = "FFE8B0"
+        g = "7FFFE0"
     return {
         "K": _hex(k), "S": _hex(s), "H": _hex(h), "A": A, "B": B,
         "W": _hex(w), "E": _hex(e), "G": _hex(g),
     }
 
 
-SKINS = ["normal", "evolved", "gold", "legendary", "torneio"]
+SKINS = ["normal", "evolved", "gold", "legendary", "torneio", "verao"]
 SKIN_NAMES = {"normal": "Normal", "evolved": "Evoluída", "gold": "Dourada",
-              "legendary": "Lendária", "torneio": "Torneio"}
+              "legendary": "Lendária", "torneio": "Torneio",
+              "verao": "Verão"}
 
 SKIN_UNLOCK = {
     "normal": ("Disponível", lambda cd: True),
@@ -62,6 +68,8 @@ SKIN_UNLOCK = {
     "torneio": ("Vença um Torneio",
                 lambda cd: state()["player"].get("tournament_wins",
                                                  0) >= 1),
+    "verao": ("Melhor onda de Sobrevivência ≥ 5",
+              lambda cd: state()["player"].get("survival_best", 0) >= 5),
 }
 
 
