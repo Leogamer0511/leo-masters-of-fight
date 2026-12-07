@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  KIVY_NO_ARGS: "1"
+  KIVY_UNITTEST: "1"
+  KIVY_NO_FILELOG: "1"
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,7 +20,17 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências
         run: pip install kivy==2.3.2 pytest pyflakes
+      - name: Sonda de importação Kivy
+        run: |
+          set +e
+          python -c "import kivy, kivy.utils, kivy.core.text, kivy.core.image, kivy.core.audio; print('imports ok')"
+          echo "probe rc=$?"
       - name: Testes headless (pytest)
-        run: python -m pytest tests/ -q
+        run: |
+          set +e
+          python -X faulthandler -m pytest tests/ -q 2>&1 | tee pytest_out.txt
+          rc=${PIPESTATUS[0]}
+          echo "pytest rc=$rc"
+          test "$rc" -eq 0
       - name: Lint (pyflakes)
         run: python -m pyflakes *.py tests/*.py
