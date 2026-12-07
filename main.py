@@ -29,12 +29,12 @@ from combat import CombatScreen
 from game_state import (state, save, record_fight, add_player_xp,
                         add_character_xp, club_mission_progress,
                         add_club_points, character_data, add_points,
-                        unlock_skin)
+                        unlock_skin, daily_progress)
 from characters import get_character, is_character_unlocked
 from settings import difficulty
 from menus import (MainMenuScreen, ArenaSelectScreen, CharacterSelectScreen,
                    CampaignScreen, RankingScreen, SettingsScreen,
-                   TournamentScreen, pairs, CAMPAIGN)
+                   TournamentScreen, DailyMissionsScreen, pairs, CAMPAIGN)
 from profile import ProfileScreen
 from friends import FriendsScreen
 from clubs import ClubsScreen
@@ -111,7 +111,7 @@ class MastersOfFightApp(App):
             "campaign": CampaignScreen, "ranking": RankingScreen,
             "settings": SettingsScreen, "profile": ProfileScreen,
             "friends": FriendsScreen, "clubs": ClubsScreen,
-            "tournament": TournamentScreen,
+            "tournament": TournamentScreen, "daily": DailyMissionsScreen,
         }
         for name, cls in screens.items():
             self.sm.add_widget(cls(name=name))
@@ -394,10 +394,22 @@ class MastersOfFightApp(App):
 
     # ---------------------------------------------------------- recompensas
 
+    def _daily_from_result(self, result):
+        """Alimenta as missões diárias com o resultado de qualquer modo."""
+        char_id = result["char_id"]
+        daily_progress("fights", 1, char_id)
+        if result["win"] is True:
+            daily_progress("wins", 1, char_id)
+        if result["ko"]:
+            daily_progress("kos", 1, char_id)
+        if result.get("specials"):
+            daily_progress("specials", result["specials"], char_id)
+
     def _on_fight_ended(self, result):
         """Aplica XP, pontos, missões e progresso de modos."""
         win = result["win"]
         char_id = result["char_id"]
+        self._daily_from_result(result)
 
         if self.context in ("survival", "boss_rush"):
             self._on_run_fight_ended(result)
@@ -440,6 +452,7 @@ class MastersOfFightApp(App):
                 if camp["stage"] >= len(CAMPAIGN):
                     camp["cleared"] = True
                 save()
+                daily_progress("campaign", 1, char_id)
 
         if self.context == "friend" and win is True:
             from game_state import add_quick_message
@@ -449,6 +462,8 @@ class MastersOfFightApp(App):
         """Recompensas de sobrevivência/boss rush (vitórias e recordes)."""
         win = result["win"] is True
         char_id = result["char_id"]
+        if self.context == "survival" and win:
+            daily_progress("survival", 1, char_id)
         delta = 0
         if self.context == "survival":
             if win:

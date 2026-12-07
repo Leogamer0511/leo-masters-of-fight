@@ -17,7 +17,8 @@ from characters import (CHARACTERS, get_character, character_palette,
                         skills_of, char_level_skin_unlock, SKINS, SKIN_NAMES)
 from game_state import (state, save, character_data,
                         is_character_unlocked, unlock_condition_text,
-                        unlock_skill, has_skill, set_skin)
+                        unlock_skill, has_skill, set_skin,
+                        ensure_daily_missions)
 import maps
 from sprites import get_texture, CLASS_BASE
 
@@ -96,6 +97,7 @@ class MainMenuScreen(Screen):
             ("LUTAR", lambda: app().open_screen("arena_select")),
             ("CAMINHO DOS MESTRES", lambda: app().open_screen("campaign")),
             ("TORNEIO", lambda: app().open_screen("tournament")),
+            ("MISSÕES DIÁRIAS", lambda: app().open_screen("daily")),
             ("SOBREVIVÊNCIA",
              lambda: app().open_arena_select("survival")),
             ("SELECIONAR PERSONAGEM", self._go_char_select),
@@ -421,6 +423,47 @@ class CampaignScreen(Screen):
                                 color=(0.6, 0.2, 0.2, 0.95)))
         rl.add_widget(retro_btn("VOLTAR",
                                 lambda: self._rebuild(), height=dp(44)))
+
+
+# ========================================================= MISSÕES DIÁRIAS
+
+class DailyMissionsScreen(Screen):
+    """3 missões por dia geradas pela data, com recompensa fixa de XP."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.layout = BoxLayout(orientation="vertical", padding=dp(20),
+                                spacing=dp(8))
+        self.add_widget(self.layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _rebuild(self):
+        rl = self.layout
+        rl.clear_widgets()
+        missions = ensure_daily_missions()
+        rl.add_widget(title_label("MISSÕES DIÁRIAS", dp(26)))
+        rl.add_widget(info_label(
+            "Novas missões todo dia. Recompensa fixa de XP ao completar "
+            "— nada de sorteio.", dp(13)))
+        done_count = sum(1 for m in missions if m["done"])
+        rl.add_widget(info_label("Concluídas hoje: %d de %d" %
+                                 (done_count, len(missions)), dp(13)))
+        for m in missions:
+            if m["done"]:
+                label = "✔ %s — CONCLUÍDA (+%d XP)" % (m["text"], m["xp"])
+                btn = Button(text=label, size_hint=(1, None), height=dp(48),
+                             disabled=True, background_normal="",
+                             font_size=dp(13), bold=True)
+            else:
+                label = "%s — progresso %d/%d (+%d XP)" % \
+                    (m["text"], m["progress"], m["goal"], m["xp"])
+                btn = Button(text=label, size_hint=(1, None), height=dp(48),
+                             disabled=True, background_normal="",
+                             font_size=dp(13))
+            rl.add_widget(btn)
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: app().open_screen("menu"),
+                                height=dp(44)))
 
 
 # ================================================================ TORNEIO

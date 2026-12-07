@@ -38,15 +38,19 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
   `combat.py` (`p1_hp_frac`), botão no menu + seleção de arena em modo
   sobrevivência. Testes em `tests/test_runs.py`.
 
-## 3. Missões Diárias — **Planejado** (prioridade média)
-- 3 missões por dia, geradas deterministicamente pela data (sem
-  aleatoriedade paga): ex. "Vença 2 lutas", "Acerte 5 especiais",
-  "Complete 1 fase de campanha".
-- Recompensa fixa por missão: XP do jogador + XP do personagem usado.
-- Novas telas: lista de missões no menu e banner de conclusão.
-- **Esforço estimado:** médio. Precisa de contador diário no
-  `game_state.py` (data no save) e ganchos nos pontos onde os eventos
-  acontecem (já existem: vitórias, especiais, campanha).
+## 3. Missões Diárias — **Concluído** ✅ (prioridade média)
+- 3 missões por dia, geradas deterministicamente pela data (seed = data,
+  sem aleatoriedade paga), escolhidas de um pool fixo e transparente:
+  lutas vencidas, KOs, especiais, fase de campanha, onda de Sobrevivência
+  e lutas em qualquer modo.
+- Recompensa fixa por missão: XP do jogador + 60% em XP do personagem
+  usado, concedida automaticamente ao completar.
+- Tela própria no menu (MISSÕES DIÁRIAS) com progresso, status e
+  contador de concluídas; reinicia sozinha no dia seguinte.
+- **Implementado em:** `game_state.py` (`DAILY_POOL`,
+  `ensure_daily_missions`, `daily_progress`), ganchos em `main.py`
+  (`_daily_from_result`, campanha e Sobrevivência),
+  `menus.py` (`DailyMissionsScreen`). Testes em `tests/test_daily.py`.
 
 ## 4. Novas Classes e Personagens — **Planejado** (prioridade média)
 - Classes candidatas: Lutador (boxe, combos curtos), Zumbi (vida alta,
