@@ -36,6 +36,10 @@ jobs:
           pip install -q pytest==8.4.2
           python -m pytest tests/ -q > full.txt 2>&1; echo "py8 rc=$?"
           tail -5 full.txt
+          for f in tests/test_*.py; do
+            python -m pytest "$f" -q > bisect.txt 2>&1; echo "$f rc=$?"
+            tail -2 bisect.txt
+          done
       - name: Testes finais (pytest)
         run: python -m pytest tests/ -q
       - name: Lint (pyflakes)
