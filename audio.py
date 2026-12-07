@@ -2,7 +2,9 @@
 + gerenciador de reprodução com controle de volume e mudo.
 
 As trilhas são geradas na primeira execução (chiptune 8-bit via stdlib `wave`)
-e gravadas em assets/music e assets/sfx — sem dependências externas.
+e gravadas no diretório de dados do usuário (persistente entre execuções,
+importante para o .exe do Windows, que extrai para pasta temporária) —
+sem dependências externas.
 """
 import math
 import os
@@ -13,12 +15,14 @@ from kivy.logger import Logger
 from kivy.core.audio import SoundLoader
 
 from settings import music_volume, sfx_volume, muted
+from game_state import data_dir
 
 SR = 22050  # taxa de amostragem
 
-ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
-MUSIC_DIR = os.path.join(ASSETS, "music")
-SFX_DIR = os.path.join(ASSETS, "sfx")
+# WAVs gerados vão para a pasta de dados do usuário (persistente):
+# no PC fica em ~/.masters_of_fight; no Android, no app storage
+MUSIC_DIR = os.path.join(data_dir(), "music")
+SFX_DIR = os.path.join(data_dir(), "sfx")
 
 # --------------------------------------------------------------- síntese
 
