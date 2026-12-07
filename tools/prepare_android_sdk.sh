@@ -27,7 +27,8 @@ fi
 SDKM="$SDK_DIR/tools/bin/sdkmanager"
 
 echo "Aceitando licenças do Android SDK..."
-yes | "$SDKM" --sdk_root="$SDK_DIR" --licenses > /dev/null
+# o `yes` termina com broken pipe quando o sdkmanager encerra — é o esperado
+yes | "$SDKM" --sdk_root="$SDK_DIR" --licenses > /dev/null || true
 
 echo "Instalando platform-tools, $PLATFORM e build-tools $BUILD_TOOLS..."
 "$SDKM" --sdk_root="$SDK_DIR" \
