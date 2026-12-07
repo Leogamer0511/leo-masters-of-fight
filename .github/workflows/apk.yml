@@ -14,6 +14,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      # o Gradle 8.0.2 do python-for-android não roda em Java 21+ (o runner
+      # novo vem com JDK 25 por padrão); fixa o JDK 17 para o build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Dependências do sistema (buildozer + Android)
         run: |
           sudo apt-get update -q
