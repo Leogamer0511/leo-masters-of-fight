@@ -40,6 +40,14 @@ jobs:
             python -m pytest "$f" -q > bisect.txt 2>&1; echo "$f rc=$?"
             tail -2 bisect.txt
           done
+          python -c "import kivy.config; kivy.config.Config.set('graphics','orientation','landscape')"; echo "p1 rc=$?"
+          python -c "from kivy.app import App"; echo "p2 rc=$?"
+          python -c "from kivy.clock import Clock"; echo "p3 rc=$?"
+          python -c "from kivy.graphics import Color, Rectangle"; echo "p4 rc=$?"
+          python -c "from kivy.uix.screenmanager import ScreenManager"; echo "p5 rc=$?"
+          python -c "from kivy.core.audio import SoundLoader"; echo "p6 rc=$?"
+          python -X faulthandler -c "import audio"; echo "p7 rc=$?"
+          python -X faulthandler -c "import main"; echo "p8 rc=$?"
       - name: Testes finais (pytest)
         run: python -m pytest tests/ -q
       - name: Lint (pyflakes)
