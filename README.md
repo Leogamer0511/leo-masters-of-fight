@@ -66,12 +66,13 @@ tests/          # testes de lógica (sem interface)
   (magos, dragões, robôs), KO, tempo de round, vitória/derrota/empate,
   revanche.
 - IA com **Fácil / Normal / Difícil / Chefão**, personalidade por classe
-  (ninja evasivo, guerreiro agressivo, mago de longe, robô defensivo, dragão
-  ofensivo) e chefões com 3 fases.
-- 23 personagens (Guerreiro, Ninja, Mago, Robô, Dragão), 5 skins por
-  personagem (Normal, Evoluída, Dourada, Lendária, Torneio — desbloqueio
-  claro por nível/conquista), 3 habilidades passivas por classe, evolução
-  (+5% stats por estágio).
+  (ninja evasivo, guerreiro agressivo, mago de longe, robô defensivo,
+  dragão ofensivo, lutador de combos rápidos, zumbi tanque, anjo de
+  energia) e chefões com 3 fases.
+- 29 personagens em **8 classes** (Guerreiro, Ninja, Mago, Robô, Dragão,
+  Lutador, Zumbi, Anjo), 5 skins por personagem (Normal, Evoluída,
+  Dourada, Lendária, Torneio — desbloqueio claro por nível/conquista),
+  3 habilidades passivas por classe, evolução (+5% stats por estágio).
 - Campanha **Caminho dos Mestres**: 8 fases com diálogos, rivalidades,
   3 chefões exclusivos e recompensas.
 - 5 arenas: Cidade Neon, Floresta Antiga, Castelo Sombrio, Cratera do Vulcão

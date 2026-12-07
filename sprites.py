@@ -106,12 +106,72 @@ BASE_DRAGON = [
     "KKKK....KKKK",
 ]
 
+BASE_BOXER = [
+    "....KKKK....",
+    "...KHHHHK...",
+    "...KHHHHK...",
+    "...KSSSSK...",
+    "...KSEESK...",
+    "...KSSSSK...",
+    "....KAAK....",
+    ".KWAAAAAAWK.",
+    "KWAAAAAAAAWK",
+    ".KWAAAAAAWK.",
+    "..KAAAAAAK..",
+    "..KAAAAAAK..",
+    "..KBBBBBBK..",
+    "..KBB..BBK..",
+    "..KBK..KBK..",
+    "..KKK..KKK..",
+]
+
+BASE_ZOMBIE = [
+    "...KKKKK....",
+    "..KHHHHHK...",
+    "..KHHHHHK...",
+    "..KSSSSSK...",
+    "..KSEESEK...",
+    "..KSSSSSK...",
+    "...KAAAK....",
+    ".KWAAAAAK...",
+    ".KAAAAAAK...",
+    ".KAAAAAK....",
+    ".KAAAAAK....",
+    ".KAAAAAK....",
+    ".KBBBBK.....",
+    ".KBBKBK.....",
+    ".KBK.KBK....",
+    ".KKK.KKK....",
+]
+
+BASE_ANGEL = [
+    "....GGGG....",
+    "...KHHHHK...",
+    "...KHHHHK...",
+    "...KSSSSK...",
+    "...KSEESK...",
+    "...KSSSSK...",
+    ".WWKAAAKWW..",
+    "WWKAAAAAKWW.",
+    "WWKAAAAAKWW.",
+    ".WWKAAAKWW..",
+    "...KAAAK....",
+    "...KAAAK....",
+    "...KBBBK....",
+    "...KBKBK....",
+    "...KBKBK....",
+    "..KKK.KKK...",
+]
+
 CLASS_BASE = {
     "guerreiro": BASE_HUMANOID,
     "ninja": BASE_NINJA,
     "mago": BASE_MAGE,
     "robo": BASE_ROBOT,
     "dragao": BASE_DRAGON,
+    "lutador": BASE_BOXER,
+    "zumbi": BASE_ZOMBIE,
+    "anjo": BASE_ANGEL,
 }
 
 

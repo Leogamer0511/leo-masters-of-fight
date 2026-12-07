@@ -34,11 +34,12 @@ def make_fighter(char_id="garruk", x=200, facing=1):
 # ------------------------------------------------------------ personagens
 
 def test_characters_valid():
-    assert len(CHARACTERS) == 23
+    assert len(CHARACTERS) == 29
     ids = [c["id"] for c in CHARACTERS]
     assert len(set(ids)) == len(ids)
     classes = {c["cls"] for c in CHARACTERS}
-    assert classes == {"guerreiro", "ninja", "mago", "robo", "dragao"}
+    assert classes == {"guerreiro", "ninja", "mago", "robo", "dragao",
+                       "lutador", "zumbi", "anjo"}
     for c in CHARACTERS:
         st = c["stats"]
         assert 60 <= st["hp"] <= 200
