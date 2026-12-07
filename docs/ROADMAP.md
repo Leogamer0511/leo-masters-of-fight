@@ -52,15 +52,19 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
   (`_daily_from_result`, campanha e Sobrevivência),
   `menus.py` (`DailyMissionsScreen`). Testes em `tests/test_daily.py`.
 
-## 4. Novas Classes e Personagens — **Planejado** (prioridade média)
-- Classes candidatas: Lutador (boxe, combos curtos), Zumbi (vida alta,
-  lento), Anjo (suporte: ganha energia ao defender).
-- Meta: 6 personagens novos (2 por classe), cada um com paleta própria,
-  especial temático e habilidades da classe.
-- O sistema já é expansível: basta adicionar entradas em `characters.py`
-  e um mapa base em `sprites.py` (nada mais muda).
-- **Esforço estimado:** baixo por personagem; balanceamento é o trabalho
-  real (usar os testes de simulação de luta para calibrar).
+## 4. Novas Classes e Personagens — **Concluído** ✅ (prioridade média)
+- 3 classes novas: **Lutador** (boxe, combos curtos, range curto),
+  **Zumbi** (vida alta, lento, defesa sólida), **Anjo** (energia alta,
+  especiais-projétil de longo alcance).
+- 6 personagens novos (2 por classe), total de **29 personagens em 8
+  classes**: Dante (free), Rocco (nível 3 do jogador), Grom (free),
+  Morgana (6 vitórias), Seraph (free), Lumen (fase 4 da campanha).
+- 3 habilidades passivas por classe nova (mods já existentes), sprite
+  base próprio por classe (`sprites.py`: BASE_BOXER, BASE_ZOMBIE,
+  BASE_ANGEL) e personalidade de IA por classe (`enemy_ai.py`).
+- **Implementado em:** `characters.py`, `sprites.py`, `enemy_ai.py`.
+  Testes em `tests/test_classes.py` (inclui simulação de luta das
+  classes novas contra IA).
 
 ## 5. Novas Arenas e Skins — **Planejado** (prioridade média)
 - Arenas candidatas: **Praia** (pôr do sol, palmeiras), **Cemitério**
