@@ -1,0 +1,21 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install kivy==2.3.2 pytest pyflakes
+      - name: Testes headless (pytest)
+        run: python -m pytest tests/ -q
+      - name: Lint (pyflakes)
+        run: python -m pyflakes *.py tests/*.py
