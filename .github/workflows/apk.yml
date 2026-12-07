@@ -1,0 +1,36 @@
+name: Build APK (Android)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências do sistema (buildozer + Android)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential git zip unzip openjdk-17-jdk \
+            autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev \
+            libtcmalloc-minimal4 libsqlite3-dev libreadline-dev libffi-dev \
+            libssl-dev libltdl-dev libffi-dev
+
+      - name: Instalar Buildozer
+        run: pip install buildozer
+
+      - name: Compilar APK (debug)
+        run: buildozer -v android debug
+
+      - name: Publicar APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masters-of-fight-apk
+          path: bin/*.apk
+          if-no-files-found: error

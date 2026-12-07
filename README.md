@@ -13,6 +13,15 @@ pip install kivy==2.3.2
 python main.py
 ```
 
+## Como gerar o APK (Android)
+
+Duas formas, detalhadas em [docs/BUILD_ANDROID.md](docs/BUILD_ANDROID.md):
+
+- **Pelo GitHub Actions** (sem instalar nada): aba **Actions → Build APK
+  (Android) → Run workflow**; ao terminar, baixe o artifact
+  `masters-of-fight-apk` e instale o `.apk` no celular.
+- **Local**: `buildozer android debug` no Linux ou WSL2 (Ubuntu) do Windows.
+
 ## Controles
 
 | Ação | Teclado (PC) | Android |
@@ -43,6 +52,7 @@ sprites.py      # sprites pixel-art gerados por código
 game_state.py   # save/load JSON e progressão
 assets/         # sprites, animações, music, sfx, scenarios (gerados)
 docs/MULTIPLAYER.md  # arquitetura online futura
+docs/BUILD_ANDROID.md  # guia para gerar o APK
 tests/          # testes de lógica (sem interface)
 ```
 
