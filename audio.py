@@ -256,6 +256,9 @@ MUSIC = {
     "castle": lambda: song_arena("A", 0.15, dark=True),
     "volcano": lambda: song_arena("E", 0.11, dark=True),
     "masters": lambda: song_arena("G", 0.12),
+    "beach": lambda: song_arena("F", 0.15),
+    "graveyard": lambda: song_arena("B", 0.10, dark=True),
+    "space": lambda: song_arena("C", 0.09, dark=True),
     "victory": song_victory,
     "defeat": song_defeat,
 }

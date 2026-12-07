@@ -14,7 +14,8 @@ Skins: normal, evoluída (nível 5), dourada (nível 10), lendária
 (nível 15 + campanha completa). Sem aleatoriedade: o jogador vê exatamente
 como desbloquear cada uma.
 """
-from game_state import character_data, has_skill, is_character_unlocked
+from game_state import (character_data, has_skill, is_character_unlocked,
+                        state)
 
 
 def _hex(c):
@@ -37,15 +38,26 @@ def _palette(skin="normal", a="2E6FB7", b="1B3958", s="E8B58C", h="3A2A1A",
         B = _hex("2A0E5C")
         g = "FF6BF0"
         w = "F0F0FF"
+    elif skin == "torneio":
+        A = _hex("1C1C22")
+        B = _hex("5A0E12")
+        w = "B02020"
+        g = "FF3B30"
+    elif skin == "verao":
+        A = _hex("1FB8A8")
+        B = _hex("0E5E58")
+        w = "FFE8B0"
+        g = "7FFFE0"
     return {
         "K": _hex(k), "S": _hex(s), "H": _hex(h), "A": A, "B": B,
         "W": _hex(w), "E": _hex(e), "G": _hex(g),
     }
 
 
-SKINS = ["normal", "evolved", "gold", "legendary"]
+SKINS = ["normal", "evolved", "gold", "legendary", "torneio", "verao"]
 SKIN_NAMES = {"normal": "Normal", "evolved": "Evoluída", "gold": "Dourada",
-              "legendary": "Lendária"}
+              "legendary": "Lendária", "torneio": "Torneio",
+              "verao": "Verão"}
 
 SKIN_UNLOCK = {
     "normal": ("Disponível", lambda cd: True),
@@ -53,6 +65,11 @@ SKIN_UNLOCK = {
     "gold": ("Personagem nível 10", lambda cd: cd["level"] >= 10),
     "legendary": ("Nível 15 + Campanha completa",
                   lambda cd: cd["level"] >= 15),
+    "torneio": ("Vença um Torneio",
+                lambda cd: state()["player"].get("tournament_wins",
+                                                 0) >= 1),
+    "verao": ("Melhor onda de Sobrevivência ≥ 5",
+              lambda cd: state()["player"].get("survival_best", 0) >= 5),
 }
 
 
@@ -110,6 +127,34 @@ CLASS_SKILLS = {
         {"id": "elder", "name": "Dragão Ancião", "level": 6,
          "desc": "+15% de força e +40 de vida",
          "mods": {"power_mul": 0.15, "hp_add": 40}},
+    ],
+    "lutador": [
+        {"id": "jab", "name": "Jab Rápido", "level": 2,
+         "desc": "+15% de dano no ataque normal", "mods": {"attack_mul": 0.15}},
+        {"id": "footwork", "name": "Jogo de Pés", "level": 4,
+         "desc": "+18% de velocidade", "mods": {"speed_mul": 0.18}},
+        {"id": "uppercut", "name": "Uppercut Devastador", "level": 6,
+         "desc": "+25% de dano e dash mais rápido",
+         "mods": {"power_mul": 0.25, "dash_cd_mul": 0.3}},
+    ],
+    "zumbi": [
+        {"id": "carne", "name": "Carne Morta", "level": 2,
+         "desc": "+40 de vida", "mods": {"hp_add": 40}},
+        {"id": "pele", "name": "Pele Rígida", "level": 4,
+         "desc": "+12% de defesa", "mods": {"defense_add": 0.12}},
+        {"id": "fome", "name": "Fome Eterna", "level": 6,
+         "desc": "+20% de dano e +30 de vida",
+         "mods": {"power_mul": 0.20, "hp_add": 30}},
+    ],
+    "anjo": [
+        {"id": "aurora", "name": "Aurora", "level": 2,
+         "desc": "+25% de ganho de energia",
+         "mods": {"energy_gain_mul": 0.25}},
+        {"id": "bencao", "name": "Bênção Guardiã", "level": 4,
+         "desc": "+10% de defesa", "mods": {"defense_add": 0.10}},
+        {"id": "ascensao", "name": "Ascensão", "level": 6,
+         "desc": "+20% de dano especial e +15 de energia",
+         "mods": {"special_mul": 0.20, "energy_mul": 0.15}},
     ],
 }
 
@@ -309,6 +354,57 @@ CHARACTERS = [
                    w="C05AFF", g="FF6BF0"),
           {"type": "campaign_stage", "value": 6},
           "Lenda alada que escurece o céu das arenas."),
+    # ----------------------------------------------------------- LUTADORES
+    _char("dante", "Dante", "lutador", "Punhos de Aço",
+          105, 235, 0.95, 0.10, 105,
+          (5, 80, 0.06, 0.06, 0.14, 90),
+          ("Rajada de Golpes", 17, 90, 35, 0.14, 0.10, 0.30, False, 240),
+          dict(a="B03030", b="30201A", h="1A1A1A", s="E8B58C",
+               w="F0F0F0"),
+          _unlock_free(),
+          "Boxeador de combos curtos: jabs rápidos a queima-roupa."),
+    _char("rocco", "Rocco", "lutador", "O Invicto",
+          115, 220, 1.05, 0.14, 100,
+          (6, 78, 0.08, 0.07, 0.16, 100),
+          ("Gancho Demolidor", 19, 85, 40, 0.18, 0.10, 0.34, False, 280),
+          dict(a="8A6A2A", b="3A2A14", h="2A1A0E", s="D9A06C",
+               w="E8C34A"),
+          {"type": "player_level", "value": 3},
+          "Campeão invicto: troca de golpes como ninguém."),
+    # ------------------------------------------------------------- ZUMBIS
+    _char("grom", "Grom", "zumbi", "O Que Caminha",
+          160, 135, 1.0, 0.28, 85,
+          (10, 85, 0.20, 0.12, 0.38, 160),
+          ("Mordida Amaldiçoada", 22, 95, 50, 0.26, 0.14, 0.55, False, 300),
+          dict(a="5A6A4A", b="3A4032", h="4A5A3A", s="8FA07A",
+               w="6A7A5A", e="FF4444"),
+          _unlock_free(),
+          "Vida enorme e passos lentos: chegue perto e não deixe escapar."),
+    _char("morgana", "Morgana", "zumbi", "Noiva Pálida",
+          145, 150, 1.1, 0.22, 95,
+          (9, 90, 0.18, 0.11, 0.34, 150),
+          ("Grito do Além", 20, 380, 48, 0.24, 0.12, 0.50, True, 160),
+          dict(a="6A5A7A", b="2A2030", h="C8C8D8", s="B8C8A8",
+               w="9A8AB5", g="C0A0FF"),
+          {"type": "wins", "value": 6},
+          "Sussurros que rasgam a alma de longe."),
+    # --------------------------------------------------------------- ANJOS
+    _char("seraph", "Seraph", "anjo", "A Luz Vigente",
+          100, 215, 0.9, 0.12, 125,
+          (7, 100, 0.10, 0.08, 0.22, 120),
+          ("Luz Julgadora", 16, 420, 45, 0.22, 0.10, 0.40, True, 140),
+          dict(a="F0E6C8", b="C8B880", h="F5EFA0", s="F0C8A0",
+               w="FFFFFF", g="FFEE88"),
+          _unlock_free(),
+          "Energia abundante: defenda, carregue e julgue de longe."),
+    _char("lumen", "Lumen", "anjo", "Guardião do Portal",
+          110, 200, 1.0, 0.16, 115,
+          (8, 105, 0.12, 0.09, 0.26, 130),
+          ("Chama Celeste", 18, 400, 50, 0.26, 0.12, 0.44, True, 180),
+          dict(a="D8E8F8", b="8AA8C8", h="F0F8FF", s="F0D8B8",
+               w="E8F4FF", g="6FD4FF"),
+          {"type": "campaign_stage", "value": 3},
+          "Sentinela celestial entre o céu e a arena."),
     # ------------------------------------------------- CHEFÕES DA CAMPANHA
     _char("mestre_sombra", "Mestre Sombra", "ninja", "CHEFÃO: Fase 2",
           130, 260, 1.2, 0.15, 130,

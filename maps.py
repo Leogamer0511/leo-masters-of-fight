@@ -59,6 +59,37 @@ ARENAS = [
         "accent": (0.5, 0.8, 1.0),
         "style": "masters",
     },
+    {
+        "id": "beach", "name": "Praia do Pôr do Sol",
+        "desc": "Areia quente, mar calmo e palmeiras.",
+        "music": "beach",
+        "sky_top": (0.25, 0.15, 0.35), "sky_bottom": (0.95, 0.55, 0.25),
+        "ground": (0.85, 0.70, 0.45), "ground_line": (0.95, 0.85, 0.60),
+        "far": (0.10, 0.30, 0.45), "near": (0.06, 0.20, 0.32),
+        "accent": (1.0, 0.85, 0.30),
+        "style": "beach",
+    },
+    {
+        "id": "graveyard", "name": "Cemitério Neblinoso",
+        "desc": "Lápides antigas na neblina da meia-noite.",
+        "music": "graveyard",
+        "sky_top": (0.03, 0.04, 0.07), "sky_bottom": (0.10, 0.14, 0.12),
+        "ground": (0.10, 0.12, 0.10), "ground_line": (0.24, 0.28, 0.24),
+        "far": (0.07, 0.09, 0.08), "near": (0.04, 0.05, 0.05),
+        "accent": (0.55, 0.85, 0.60),
+        "style": "graveyard",
+    },
+    {
+        "id": "space", "name": "Estação Orbital",
+        "desc": "Gravidade reduzida entre as estrelas.",
+        "music": "space",
+        "sky_top": (0.01, 0.01, 0.04), "sky_bottom": (0.05, 0.05, 0.12),
+        "ground": (0.12, 0.12, 0.18), "ground_line": (0.35, 0.40, 0.55),
+        "far": (0.08, 0.08, 0.16), "near": (0.04, 0.04, 0.10),
+        "accent": (0.45, 0.85, 1.0),
+        "style": "space",
+        "gravity_mul": 0.55,
+    },
 ]
 
 ARENA_BY_ID = {a["id"]: a for a in ARENAS}
@@ -97,6 +128,12 @@ def draw_background(widget, arena, w, h, t=0.0):
             _volcano(canvas, w, gy, arena, t)
         elif style == "masters":
             _masters_arena(canvas, w, gy, h, arena, t)
+        elif style == "beach":
+            _beach(canvas, w, gy, arena, t)
+        elif style == "graveyard":
+            _graveyard(canvas, w, gy, arena, t)
+        elif style == "space":
+            _space(canvas, w, gy, h, arena, t)
 
         # chão
         Color(*arena["ground"])
@@ -178,6 +215,69 @@ def _volcano(canvas, w, gy, arena, t):
     Color(*arena["accent"])
     for lx in range(0, int(w), 90):                       # rios de lava
         Rectangle(pos=(lx, gy + 6), size=(46, 5))
+
+
+def _beach(canvas, w, gy, arena, t):
+    # sol baixo no horizonte
+    Color(1.0, 0.75, 0.35)
+    r = gy * 0.28
+    Rectangle(pos=(w * 0.5 - r, gy - r * 0.4), size=(2 * r, 1.6 * r))
+    # mar com brilho ondulando
+    Color(*arena["far"])
+    Rectangle(pos=(0, gy), size=(w, gy * 0.35))
+    Color(*arena["accent"])
+    for lx in range(0, int(w), 60):
+        if math.sin(t * 1.5 + lx * 0.05) > 0.2:
+            Rectangle(pos=(lx, gy + gy * 0.12), size=(30, 4))
+    # palmeiras
+    for px, s in ((w * 0.12, 1.0), (w * 0.85, 1.25)):
+        Color(*arena["near"])
+        th = gy * 0.7 * s
+        Rectangle(pos=(px, gy), size=(10 * s, th))
+        Color(0.15, 0.45, 0.20)
+        for ang in (-0.6, -0.2, 0.2, 0.6):
+            Line(points=[px + 5 * s, gy + th,
+                         px + 5 * s + math.sin(ang) * 46 * s,
+                         gy + th + math.cos(ang) * 26 * s], width=6)
+
+
+def _graveyard(canvas, w, gy, arena, t):
+    for i, lx in enumerate(range(30, int(w) - 40, 130)):
+        hgt = 34 + (i * 29 % 22)
+        Color(*arena["far"])
+        Rectangle(pos=(lx, gy), size=(26, hgt))
+        Color(*arena["near"])
+        Rectangle(pos=(lx + 4, gy + hgt - 8), size=(18, 8))
+        Color(*arena["accent"])
+        if math.sin(t + i) > 0.6:
+            Rectangle(pos=(lx + 8, gy + hgt + 6), size=(10, 10))
+    Color(*arena["near"])
+    for tx in (w * 0.2, w * 0.75):                     # árvores mortas
+        Rectangle(pos=(tx, gy), size=(12, gy * 0.85))
+        Line(points=[tx + 6, gy + gy * 0.85, tx - 26, gy + gy * 1.05],
+             width=4)
+        Line(points=[tx + 6, gy + gy * 0.7, tx + 34, gy + gy * 0.95],
+             width=4)
+    for k in range(3):                                 # neblina em camadas
+        drift = (t * (8 + 6 * k)) % (w + 200) - 100
+        Color(0.75, 0.80, 0.78, 0.10)
+        Rectangle(pos=(drift - 100, gy - 10 + 26 * k), size=(300, 30))
+
+
+def _space(canvas, w, gy, h, arena, t):
+    for i in range(90):                                # estrelas cintilando
+        if math.sin(t * 2 + i) > -0.2:
+            Color(*arena["accent"]) if i % 7 == 0 else \
+                Color(0.9, 0.9, 1.0)
+            Rectangle(pos=((i * 173) % int(w),
+                           gy + (i * 97) % int(h * 0.7)), size=(3, 3))
+    Color(0.55, 0.30, 0.15)                            # planeta
+    px, py, pr = w * 0.78, gy + h * 0.45, 46
+    for row in range(-pr, pr, 8):
+        half = int((pr * pr - row * row) ** 0.5)
+        Rectangle(pos=(px - half, py + row), size=(2 * half, 8))
+    Color(*arena["accent"])
+    Rectangle(pos=(px - pr, py + 8), size=(2 * pr, 5))
 
 
 def _masters_arena(canvas, w, gy, h, arena, t):

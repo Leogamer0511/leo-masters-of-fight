@@ -4,8 +4,10 @@ Todos os dados de progressão do jogador ficam em um único dicionário,
 salvo em JSON no diretório de dados do usuário (funciona no PC e no Android).
 Nenhum dado online/falso é gerado aqui: tudo é local e real.
 """
+import datetime
 import json
 import os
+import random
 import time
 
 from kivy.utils import platform
@@ -36,6 +38,9 @@ DEFAULT_SAVE = {
         "specials_landed": 0,
         "combos_max": 0,
         "fights": 0,
+        "survival_best": 0,
+        "boss_rush_cleared": False,
+        "tournament_wins": 0,
         "created": time.time(),
     },
     "selected_character": "garruk",
@@ -47,6 +52,7 @@ DEFAULT_SAVE = {
     "quick_messages": [],      # [{from, text, at}] - somente mensagens predefinidas
     "clubs": {"created": None, "member_of": None,
               "owned_club": None, "missions": {}},
+    "daily": {"date": "", "missions": []},
     "club_log": [],
     "unlocks_seen": [],
 }
@@ -146,16 +152,19 @@ def add_character_xp(char_id, amount):
     return gained, cd["level"]
 
 
-def record_fight(win, ko, combo_max, char_id):
+def record_fight(win, ko, combo_max, char_id, points_delta=None):
+    """Registra a luta. points_delta=None usa o padrão (+25/-10 do ladder);
+    modos com vida compartilhada passam valores próprios (ex.: +1 por onda)."""
     p = state()["player"]
     p["fights"] += 1
     if win:
         p["wins"] += 1
-        p["points"] += 25
+        p["points"] += 25 if points_delta is None else points_delta
         character_data(char_id)["wins"] += 1
     else:
         p["losses"] += 1
-        p["points"] = max(0, p["points"] - 10)
+        p["points"] = max(0, p["points"] -
+                          (10 if points_delta is None else 0))
     if ko:
         p["kos"] += 1
     p["combos_max"] = max(p["combos_max"], int(combo_max))
@@ -163,6 +172,57 @@ def record_fight(win, ko, combo_max, char_id):
 
 
 # ------------------------------------------------------- desbloqueios/skins
+
+# ------------------------------------------------------------ missões diárias
+
+# Pool fixo e transparente: 3 missões por dia escolhidas pela data (sem
+# aleatoriedade paga e sem repetição no mesmo dia).
+DAILY_POOL = [
+    {"key": "wins", "text": "Vença %d lutas", "goal": 2, "xp": 100},
+    {"key": "kos", "text": "Conquiste %d KOs", "goal": 3, "xp": 60},
+    {"key": "specials", "text": "Acerte %d golpes especiais", "goal": 5,
+     "xp": 80},
+    {"key": "campaign", "text": "Complete %d fase de campanha", "goal": 1,
+     "xp": 120},
+    {"key": "survival", "text": "Vença %d onda de Sobrevivência", "goal": 2,
+     "xp": 80},
+    {"key": "fights", "text": "Lute %d vezes (qualquer modo)", "goal": 3,
+     "xp": 50},
+]
+
+
+def today():
+    return datetime.date.today().isoformat()
+
+
+def ensure_daily_missions():
+    """Gera as missões do dia (determinístico pela data) e respeita o save."""
+    daily = state()["daily"]
+    if daily.get("date") == today() and daily.get("missions"):
+        return daily["missions"]
+    seed = int(today().replace("-", ""))
+    picks = random.Random(seed).sample(DAILY_POOL, 3)
+    daily["date"] = today()
+    daily["missions"] = [{"key": m["key"], "text": m["text"] % m["goal"],
+                          "goal": m["goal"], "xp": m["xp"], "progress": 0,
+                          "done": False} for m in picks]
+    save()
+    return daily["missions"]
+
+
+def daily_progress(key, add=1, char_id=None):
+    """Conta progresso de uma missão diária; recompensa fixa ao completar."""
+    for m in ensure_daily_missions():
+        if m["key"] != key or m["done"]:
+            continue
+        m["progress"] = min(m["goal"], m["progress"] + add)
+        if m["progress"] >= m["goal"]:
+            m["done"] = True
+            add_player_xp(m["xp"])
+            add_character_xp(char_id or state()["selected_character"],
+                             int(m["xp"] * 0.6))
+    save()
+
 
 def has_skin(char_id, skin_id):
     return skin_id in character_data(char_id)["skins"]

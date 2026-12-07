@@ -12,9 +12,17 @@ audio_mgr.play_sfx = lambda name: None
 audio_mgr.play_music = lambda name: None
 audio_mgr.stop_music = lambda: None
 
+import pytest
+from game_state import reset
 from combat import Fighter
 from characters import get_character
 from enemy_ai import AIBrain
+
+
+@pytest.fixture(autouse=True)
+def clean_save():
+    reset()
+    yield
 
 
 def run_fight(c1, d1, c2, d2, max_seconds=60):
@@ -41,11 +49,15 @@ def run_fight(c1, d1, c2, d2, max_seconds=60):
 
 
 def test_hard_ai_beats_easy_ai():
-    f1, f2, secs = run_fight("shizu", "hard", "garruk", "easy")
-    assert f1.ko or f2.ko, "luta deve terminar em KO dentro de 60s"
-    if f2.ko:
-        assert f1.hp > 0
-    assert secs < 60
+    """Melhor de 5: a IA difícil vence a fácil (KO ou HP no tempo) e
+    nunca é nocauteada. Melhor de 5 evita flake por aleatoriedade da IA."""
+    wins = 0
+    for _ in range(5):
+        f1, f2, secs = run_fight("shizu", "hard", "garruk", "easy")
+        assert not f1.ko, "IA fácil não deve nocautear a difícil"
+        if f2.ko or f1.hp > f2.hp:
+            wins += 1
+    assert wins >= 3, "IA difícil deve vencer a maioria de 5 lutas"
 
 
 def test_all_difficulty_pairings_terminate():

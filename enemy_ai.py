@@ -17,6 +17,9 @@ PERSONALITY = {
     "mago": {"keep_dist": 360, "aggr": 0.45, "evade": 0.35},
     "robo": {"keep_dist": 100, "aggr": 0.5, "evade": 0.1},
     "dragao": {"keep_dist": 100, "aggr": 0.9, "evade": 0.2},
+    "lutador": {"keep_dist": 70, "aggr": 0.85, "evade": 0.2},
+    "zumbi": {"keep_dist": 80, "aggr": 0.55, "evade": 0.05},
+    "anjo": {"keep_dist": 240, "aggr": 0.6, "evade": 0.3},
 }
 
 DIFFICULTY = {

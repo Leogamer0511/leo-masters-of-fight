@@ -17,7 +17,8 @@ from characters import (CHARACTERS, get_character, character_palette,
                         skills_of, char_level_skin_unlock, SKINS, SKIN_NAMES)
 from game_state import (state, save, character_data,
                         is_character_unlocked, unlock_condition_text,
-                        unlock_skill, has_skill, set_skin)
+                        unlock_skill, has_skill, set_skin,
+                        ensure_daily_missions)
 import maps
 from sprites import get_texture, CLASS_BASE
 
@@ -29,8 +30,10 @@ DIFF_LABELS = {"easy": "FÁCIL", "normal": "NORMAL", "hard": "DIFÍCIL",
                "boss": "CHEFÃO"}
 
 
-def retro_btn(text, cb, height=dp(52), color=ACCENT, size_hint=(1, None),
-              font_size=dp(18)):
+def retro_btn(text, cb, height=None, color=ACCENT, size_hint=(1, None),
+              font_size=None):
+    height = dp(52) if height is None else height
+    font_size = dp(18) if font_size is None else font_size
     btn = Button(text=text, size_hint=size_hint, height=height,
                  background_normal="", bold=True, font_size=font_size,
                  background_color=color)
@@ -38,13 +41,15 @@ def retro_btn(text, cb, height=dp(52), color=ACCENT, size_hint=(1, None),
     return btn
 
 
-def title_label(text, size=dp(30)):
+def title_label(text, size=None):
+    size = dp(30) if size is None else size
     lbl = Label(text=text, font_size=size, bold=True, color=(1, 0.9, 0.3, 1))
     lbl.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
     return lbl
 
 
-def info_label(text, size=dp(14)):
+def info_label(text, size=None):
+    size = dp(14) if size is None else size
     lbl = Label(text=text, font_size=size, color=(0.85, 0.85, 0.9, 1),
                 halign="left")
     lbl.bind(size=lambda i, s: setattr(i, "text_size", s))
@@ -56,7 +61,8 @@ def app():
     return App.get_running_app()
 
 
-def sprite_image(char_def, skin="normal", height=dp(120)):
+def sprite_image(char_def, skin="normal", height=None):
+    height = dp(120) if height is None else height
     tex, tw, th = get_texture(CLASS_BASE[char_def["cls"]],
                               character_palette(char_def, skin), "idle", 1)
     img = Image(texture=tex, size_hint=(None, None),
@@ -90,6 +96,10 @@ class MainMenuScreen(Screen):
         items = [
             ("LUTAR", lambda: app().open_screen("arena_select")),
             ("CAMINHO DOS MESTRES", lambda: app().open_screen("campaign")),
+            ("TORNEIO", lambda: app().open_screen("tournament")),
+            ("MISSÕES DIÁRIAS", lambda: app().open_screen("daily")),
+            ("SOBREVIVÊNCIA",
+             lambda: app().open_arena_select("survival")),
             ("SELECIONAR PERSONAGEM", self._go_char_select),
             ("PERFIL", lambda: app().open_screen("profile")),
             ("AMIGOS", lambda: app().open_screen("friends")),
@@ -100,6 +110,19 @@ class MainMenuScreen(Screen):
         ]
         for text, cb in items:
             grid.add_widget(retro_btn(text, cb, color=ACCENT))
+
+        # Boss Rush: desbloqueia ao completar a Campanha
+        if state()["player"].get("boss_rush_cleared") or \
+                state()["campaign"].get("cleared"):
+            grid.add_widget(retro_btn("BOSS RUSH",
+                                      lambda: app().start_boss_rush(),
+                                      color=(0.6, 0.2, 0.2, 0.95)))
+        else:
+            locked = Button(text="BOSS RUSH 🔒 (complete a Campanha)",
+                            size_hint=(1, None), height=dp(52),
+                            disabled=True, background_normal="",
+                            bold=True, font_size=dp(14))
+            grid.add_widget(locked)
 
         layout.add_widget(grid)
         self.char_line = info_label("", dp(13))
@@ -130,9 +153,11 @@ class MainMenuScreen(Screen):
 class ArenaSelectScreen(Screen):
     def __init__(self, **kw):
         super().__init__(**kw)
+        self.mode = "vs"
         layout = BoxLayout(orientation="vertical", padding=dp(20),
                            spacing=dp(10))
-        layout.add_widget(title_label("ESCOLHA A ARENA", dp(28)))
+        self.title = title_label("ESCOLHA A ARENA", dp(28))
+        layout.add_widget(self.title)
         grid = GridLayout(cols=1, spacing=dp(8), size_hint_y=None)
         grid.bind(minimum_height=grid.setter("height"))
         for a in maps.ARENAS:
@@ -147,8 +172,16 @@ class ArenaSelectScreen(Screen):
                                     lambda: app().open_screen("menu"),
                                     height=dp(44)))
         self.add_widget(layout)
+        self.bind(on_pre_enter=lambda *a: self._refresh_mode())
+
+    def _refresh_mode(self):
+        self.title.text = "ESCOLHA A ARENA — SOBREVIVÊNCIA" \
+            if self.mode == "survival" else "ESCOLHA A ARENA"
 
     def _pick(self, arena):
+        if self.mode == "survival":
+            app().start_survival(arena["id"])
+            return
         cid = state()["selected_character"]
         app().start_vs(cid, arena["id"])
 
@@ -390,6 +423,155 @@ class CampaignScreen(Screen):
                                 color=(0.6, 0.2, 0.2, 0.95)))
         rl.add_widget(retro_btn("VOLTAR",
                                 lambda: self._rebuild(), height=dp(44)))
+
+
+# ========================================================= MISSÕES DIÁRIAS
+
+class DailyMissionsScreen(Screen):
+    """3 missões por dia geradas pela data, com recompensa fixa de XP."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.layout = BoxLayout(orientation="vertical", padding=dp(20),
+                                spacing=dp(8))
+        self.add_widget(self.layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _rebuild(self):
+        rl = self.layout
+        rl.clear_widgets()
+        missions = ensure_daily_missions()
+        rl.add_widget(title_label("MISSÕES DIÁRIAS", dp(26)))
+        rl.add_widget(info_label(
+            "Novas missões todo dia. Recompensa fixa de XP ao completar "
+            "— nada de sorteio.", dp(13)))
+        done_count = sum(1 for m in missions if m["done"])
+        rl.add_widget(info_label("Concluídas hoje: %d de %d" %
+                                 (done_count, len(missions)), dp(13)))
+        for m in missions:
+            if m["done"]:
+                label = "✔ %s — CONCLUÍDA (+%d XP)" % (m["text"], m["xp"])
+                btn = Button(text=label, size_hint=(1, None), height=dp(48),
+                             disabled=True, background_normal="",
+                             font_size=dp(13), bold=True)
+            else:
+                label = "%s — progresso %d/%d (+%d XP)" % \
+                    (m["text"], m["progress"], m["goal"], m["xp"])
+                btn = Button(text=label, size_hint=(1, None), height=dp(48),
+                             disabled=True, background_normal="",
+                             font_size=dp(13))
+            rl.add_widget(btn)
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: app().open_screen("menu"),
+                                height=dp(44)))
+
+
+# ================================================================ TORNEIO
+
+def pairs(bracket):
+    """Divide a rodada da chave em partidas (a, b)."""
+    return [(bracket[i], bracket[i + 1])
+            for i in range(0, len(bracket) - 1, 2)]
+
+
+class TournamentScreen(Screen):
+    """COPA MASTERS: chave de eliminação com 8 ou 16 lutadores."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.layout = BoxLayout(orientation="vertical", padding=dp(20),
+                                spacing=dp(8))
+        self.add_widget(self.layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _round_name(self, matches):
+        return {1: "FINAL", 2: "SEMIFINAL", 4: "QUARTAS DE FINAL",
+                8: "OITAVAS DE FINAL"}.get(matches, "RODADA")
+
+    def _rebuild(self):
+        rl = self.layout
+        rl.clear_widgets()
+        t = app().tournament
+        rl.add_widget(title_label("COPA MASTERS", dp(26)))
+        if t is None:
+            rl.add_widget(info_label(
+                "Chave de eliminação direta. Perdeu, está fora!\n"
+                "Dificuldade sobe a cada rodada: NORMAL, DIFÍCIL e CHEFÃO "
+                "na final.\nRecompensa do título: 500 XP + 50 pontos + skin "
+                "Torneio para o lutador usado.", dp(13)))
+            self._new_buttons(rl)
+        else:
+            self._build_bracket(rl, t)
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: app().open_screen("menu"),
+                                height=dp(44)))
+
+    def _new_buttons(self, rl):
+        grid = GridLayout(cols=2, spacing=dp(8), size_hint_y=None,
+                          height=dp(52))
+        grid.add_widget(retro_btn("TORNEIO 8",
+                                  lambda: app().start_tournament(8),
+                                  color=(0.6, 0.2, 0.2, 0.95)))
+        grid.add_widget(retro_btn("TORNEIO 16",
+                                  lambda: app().start_tournament(16),
+                                  color=(0.6, 0.2, 0.2, 0.95)))
+        rl.add_widget(grid)
+
+    def _build_bracket(self, rl, t):
+        cid = state()["selected_character"]
+        if t["champion"]:
+            champ = get_character(t["champion"])["name"]
+            rl.add_widget(info_label(
+                "★ CAMPEÃO DA COPA: %s! Título conquistado: 500 XP, "
+                "50 pontos e skin Torneio." % champ, dp(14)))
+        elif not t["alive"]:
+            name = self._round_name(
+                len(t["bracket"][t["eliminated_round"]]) // 2)
+            rl.add_widget(info_label(
+                "Você foi eliminado na %s. Crie um novo torneio!" % name,
+                dp(14)))
+        scroll = ScrollView()
+        grid = GridLayout(cols=1, spacing=dp(4), size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        for r, bracket in enumerate(t["bracket"]):
+            grid.add_widget(info_label(
+                self._round_name(len(bracket) // 2), dp(13)))
+            for i, (a, b) in enumerate(pairs(bracket)):
+                na, nb = get_character(a)["name"], get_character(b)["name"]
+                winner = None
+                if r + 1 < len(t["bracket"]):
+                    winner = t["bracket"][r + 1][i]
+                elif t["champion"]:
+                    winner = t["champion"]
+                if winner:
+                    wn = get_character(winner)["name"]
+                    grid.add_widget(Button(
+                        text="%s vs %s — Vencedor: %s" % (na, nb, wn),
+                        size_hint=(1, None), height=dp(40), disabled=True,
+                        background_normal="", font_size=dp(13)))
+                elif cid in (a, b) and t["alive"]:
+                    grid.add_widget(retro_btn(
+                        "▶ %s vs %s — JOGAR" % (na, nb),
+                        lambda: app()._play_tournament_match(),
+                        height=dp(44), color=(0.15, 0.5, 0.3, 0.95)))
+                else:
+                    grid.add_widget(Button(
+                        text="%s vs %s (aguardando)" % (na, nb),
+                        size_hint=(1, None), height=dp(40), disabled=True,
+                        background_normal="", font_size=dp(13)))
+        scroll.add_widget(grid)
+        rl.add_widget(scroll)
+        if t["champion"] or not t["alive"]:
+            self._new_buttons(rl)
+        elif t["alive"]:
+            rl.add_widget(retro_btn(
+                "ABANDONAR TORNEIO",
+                lambda: self._abandon(), height=dp(44),
+                color=(0.6, 0.2, 0.2, 0.95)))
+
+    def _abandon(self):
+        app().tournament = None
+        self._rebuild()
 
 
 # ================================================================ RANKING
