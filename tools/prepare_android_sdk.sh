@@ -8,11 +8,15 @@
 # licenças aceitas, platform-tools, platform android-33 e build-tools 35.0.0.
 #
 # Uso: bash tools/prepare_android_sdk.sh
+#
+# Parametrizável por variáveis de ambiente (padrões = config do APK):
+#   ANDROID_PLATFORM=android-36 ANDROID_BUILD_TOOLS=36.0.0 \
+#     bash tools/prepare_android_sdk.sh
 set -euo pipefail
 
 SDK_DIR="${SDK_DIR:-$HOME/.buildozer/android/platform/android-sdk}"
-BUILD_TOOLS="35.0.0"
-PLATFORM="android-33"
+BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-35.0.0}"
+PLATFORM="${ANDROID_PLATFORM:-android-33}"
 
 mkdir -p "$SDK_DIR"
 
