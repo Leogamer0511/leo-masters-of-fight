@@ -1,5 +1,6 @@
 """Teste de integração: luta completa entre duas IAs até o KO."""
 import os
+import random
 import sys
 import tempfile
 
@@ -25,7 +26,11 @@ def clean_save():
     yield
 
 
-def run_fight(c1, d1, c2, d2, max_seconds=60):
+def run_fight(c1, d1, c2, d2, max_seconds=60, seed=None):
+    # seed opcional: a IA usa aleatoriedade; com seed fixa o resultado da
+    # luta é reproduzível e o teste não vira flake
+    if seed is not None:
+        random.seed(seed)
     f1 = Fighter(get_character(c1), 300, 1, is_player=True)
     f2 = Fighter(get_character(c2), 700, -1)
     b1 = AIBrain(d1, get_character(c1))
@@ -50,10 +55,11 @@ def run_fight(c1, d1, c2, d2, max_seconds=60):
 
 def test_hard_ai_beats_easy_ai():
     """Melhor de 5: a IA difícil vence a fácil (KO ou HP no tempo) e
-    nunca é nocauteada. Melhor de 5 evita flake por aleatoriedade da IA."""
+    nunca é nocauteada. Melhor de 5 + seeds fixas evita flake por
+    aleatoriedade da IA."""
     wins = 0
-    for _ in range(5):
-        f1, f2, secs = run_fight("shizu", "hard", "garruk", "easy")
+    for i in range(5):
+        f1, f2, secs = run_fight("shizu", "hard", "garruk", "easy", seed=42 + i)
         assert not f1.ko, "IA fácil não deve nocautear a difícil"
         if f2.ko or f1.hp > f2.hp:
             wins += 1
@@ -62,5 +68,5 @@ def test_hard_ai_beats_easy_ai():
 
 def test_all_difficulty_pairings_terminate():
     for d1 in ("easy", "normal"):
-        f1, f2, secs = run_fight("garruk", d1, "unit7", "normal")
+        f1, f2, secs = run_fight("garruk", d1, "unit7", "normal", seed=7)
         assert f1.ko or f2.ko or f1.hp < f1.max_hp or f2.hp < f2.max_hp
