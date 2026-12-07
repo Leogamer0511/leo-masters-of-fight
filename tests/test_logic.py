@@ -212,13 +212,13 @@ def test_clubs_local():
 # ----------------------------------------------------------------- mapas
 
 def test_arenas():
-    assert len(maps.ARENAS) == 5
+    assert len(maps.ARENAS) == 8
     ids = [a["id"] for a in maps.ARENAS]
-    assert len(set(ids)) == 5
+    assert len(set(ids)) == 8
     for a in maps.ARENAS:
         assert maps.get_arena(a["id"]) is a
         assert a["music"] in ("city", "forest", "castle", "volcano",
-                              "masters")
+                              "masters", "beach", "graveyard", "space")
 
 
 # --------------------------------------------------------------- sprites

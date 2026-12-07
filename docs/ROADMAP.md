@@ -66,15 +66,19 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
   Testes em `tests/test_classes.py` (inclui simulação de luta das
   classes novas contra IA).
 
-## 5. Novas Arenas e Skins — **Planejado** (prioridade média)
-- Arenas candidatas: **Praia** (pôr do sol, palmeiras), **Cemitério**
-  (neblina, lápides), **Espaço** (estrelas, gravidade de pulo reduzida).
-- Skins: paleta temática por temporada para todos os personagens,
-  desbloqueio claro (conquista fixa, nunca aleatório).
-- Cada arena nova = entrada em `maps.py` com paleta + estilo de fundo +
-  trilha sintetizada própria.
-- **Esforço estimado:** baixo/médio. A arena de "gravidade reduzida" é o
-  único item com mudança de mecânica (constante de pulo por arena).
+## 5. Novas Arenas e Skins — **Concluído** ✅ (prioridade média)
+- **3 arenas novas** (total de 8): **Praia do Pôr do Sol** (sol baixo,
+  mar ondulando, palmeiras), **Cemitério Neblinoso** (lápides, árvores
+  mortas, neblina em camadas) e **Estação Orbital** (estrelas
+  cintilantes, planeta e **gravidade reduzida** — pulos bem mais altos
+  via `gravity_mul` da arena aplicado aos dois lutadores).
+- Trilha sintetizada própria para cada arena (`audio.py`).
+- **Skin temática Verão** para todos os 29 personagens (paleta
+  turquesa/areia), desbloqueio fixo e claro: melhor onda de
+  Sobrevivência ≥ 5. Sem sorteio.
+- **Implementado em:** `maps.py` (3 arenas + estilos), `combat.py`
+  (`gravity_mul` no Fighter/FightView), `audio.py` (3 trilhas),
+  `characters.py` (skin Verão). Testes em `tests/test_arenas.py`.
 
 ## 6. Boss Rush — **Concluído** ✅ (prioridade baixa)
 - Desbloqueia ao completar a Campanha (Caminho dos Mestres).
