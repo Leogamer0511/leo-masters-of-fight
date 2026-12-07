@@ -47,7 +47,20 @@ sudo apt install -y build-essential git zip unzip openjdk-17-jdk \
 pip install buildozer
 ```
 
-### 2. Compilar
+### 2. Preparar o SDK (só na primeira vez)
+
+O buildozer.spec vem com `android.skip_update = True` (impede ele de tentar
+instalar um build-tools em pré-lançamento que o canal estável não tem), então
+os pacotes estáveis precisam estar prontos antes do build:
+
+```bash
+bash tools/prepare_android_sdk.sh
+```
+
+O script instala licenças, platform-tools, platform android-33 e
+build-tools 35.0.0 na pasta que o Buildozer usa.
+
+### 3. Compilar
 
 Na pasta do projeto (com o `buildozer.spec`):
 
@@ -55,10 +68,10 @@ Na pasta do projeto (com o `buildozer.spec`):
 buildozer android debug
 ```
 
-O primeiro build demora bastante (30–60 min: baixa Android SDK/NDK e compila
+O primeiro build demora bastante (30–60 min: baixa o Android NDK e compila
 o Python). O APK sai em `bin/*.apk`.
 
-### 3. Instalar no celular conectado (opcional)
+### 4. Instalar no celular conectado (opcional)
 
 Com a **depuração USB** ativada no celular (Opções do desenvolvedor):
 
@@ -98,6 +111,7 @@ zipalign -v 4 bin/mastersoffight-0.1.0-arm64-v8a-release-unsigned.apk \
 
 | Problema | Solução |
 |---|---|
+| `Failed to find package build-tools;38.0.0rc1` | Faltou preparar o SDK: rode `bash tools/prepare_android_sdk.sh` antes do primeiro build |
 | `Java version is not valid` | Use o JDK 17: `sudo apt install openjdk-17-jdk` |
 | Build trava baixando NDK | É normal na 1ª vez (varios GB); rode de novo se cair |
 | Jogo abre e fecha no celular | Rode `buildozer android run logcat` e leia o traceback |

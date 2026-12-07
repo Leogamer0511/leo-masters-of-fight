@@ -23,6 +23,16 @@ android.api = 33
 android.minapi = 24
 android.archs = arm64-v8a,armeabi-v7a
 
+# aceita licenças do SDK automaticamente e não deixa o buildozer "atualizar"
+# sozinho para um build-tools em pré-lançamento (38.0.0rc1, indisponível no
+# canal estável). Os pacotes estáveis são instalados antes por
+# tools/prepare_android_sdk.sh (CI) ou manualmente (docs/BUILD_ANDROID.md)
+android.accept_sdk_license = True
+android.skip_update = True
+
+# fixa o python-for-android em release estável (o master pode quebrar)
+p4a.branch = v2024.01.21
+
 # o jogo não usa câmera, rede, bluetooth nem armazenamento compartilhado:
 # o save fica no diretório interno do app (sem permissões especiais)
 android.permissions =

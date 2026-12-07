@@ -25,6 +25,9 @@ jobs:
       - name: Instalar Buildozer
         run: pip install buildozer
 
+      - name: Preparar Android SDK (build-tools estáveis + licenças)
+        run: bash tools/prepare_android_sdk.sh
+
       - name: Compilar APK (debug)
         run: buildozer -v android debug
 
