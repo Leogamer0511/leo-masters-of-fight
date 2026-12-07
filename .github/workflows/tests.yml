@@ -25,12 +25,18 @@ jobs:
           set +e
           python -c "import kivy, kivy.utils, kivy.core.text, kivy.core.image, kivy.core.audio; print('imports ok')"
           echo "probe rc=$?"
-      - name: Testes headless (pytest)
+      - name: Diagnóstico pytest
         run: |
           set +e
-          python -X faulthandler -m pytest tests/ -q 2>&1 | tee pytest_out.txt
-          rc=${PIPESTATUS[0]}
-          echo "pytest rc=$rc"
-          test "$rc" -eq 0
+          python -m pytest --version; echo "version rc=$?"
+          python -m pytest tests/ -q --collect-only > collect.txt 2>&1; echo "collect rc=$?"
+          tail -5 collect.txt
+          python -m pytest tests/test_logic.py -q > one.txt 2>&1; echo "one rc=$?"
+          cat one.txt
+          pip install -q pytest==8.4.2
+          python -m pytest tests/ -q > full.txt 2>&1; echo "py8 rc=$?"
+          tail -5 full.txt
+      - name: Testes finais (pytest)
+        run: python -m pytest tests/ -q
       - name: Lint (pyflakes)
         run: python -m pyflakes *.py tests/*.py
