@@ -10,7 +10,13 @@ version = 0.1.0
 # os SFX em assets/sfx/*.wav já são empacotados pelo include_exts acima
 source.exclude_dirs = tests,docs,tools,assets/animations,assets/scenarios,assets/sprites,__pycache__
 
-requirements = python3,kivy==2.3.2
+# charset-normalizer fixado: é dependência transitiva do `requests`
+# (python_depends da receita Kivy no p4a v2026.05.09). Sem o pin, o
+# resolvedor do p4a escolhe a wheel BINÁRIA Android do 3.5.3
+# (cp314-android_24_arm64_v8a) e o pip do venv host a rejeita, quebrando
+# o build com "not a supported wheel on this platform". A 3.4.1 só tem
+# wheel py3-none-any (pura), que instala em qualquer plataforma.
+requirements = python3,kivy==2.3.2,charset-normalizer==3.4.1
 
 orientation = landscape
 fullscreen = 0

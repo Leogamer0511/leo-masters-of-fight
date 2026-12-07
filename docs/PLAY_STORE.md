@@ -26,8 +26,8 @@ separada com o **p4a v2026.05.09**:
 | Gradle | 8.0.2 | **8.14.3** |
 | NDK | r25b | **r28c** |
 | API 36 | ❌ incompatível | ✅ |
+| Python do app | 3.12 | 3.14 (host do build: 3.12) |
 | JDK | 17 | 17 (mesmo) |
-| Python | 3.12 | 3.12 (mesmo) |
 
 **Nada do que já funciona foi removido**: `buildozer.spec` (APK) e o
 workflow `apk.yml` continuam exatamente como estavam. A nova config fica
@@ -121,6 +121,13 @@ do arquivo vai direto no construtor.)
   e rode o workflow de novo.
 - **Versão duplicada**: cada envio precisa de `version` maior que o
   anterior no `buildozer.play.spec` (edite `version = 0.1.0`).
+- **`charset-normalizer ... is not a supported wheel on this platform`**:
+  bug conhecido do p4a v2026.05.09 — a receita Kivy pede `requests` como
+  dependência pure-Python, e o resolvedor do p4a pinna a wheel binária
+  Android do `charset-normalizer` no requirements.txt; o pip do venv do
+  build (host linux) a rejeita. Já contornado fixando
+  `charset-normalizer==3.4.1` (wheel pura `py3-none-any`) no
+  `buildozer.play.spec`.
 - **Erro de compilação**: verifique o log do workflow no Actions; as
   causas mais comuns são mudanças de dependência do SDK (o script
   `tools/prepare_android_sdk.sh` fixa versões estáveis de propósito).
