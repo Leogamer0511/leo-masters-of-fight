@@ -49,10 +49,21 @@ jobs:
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/mof-upload.keystore"
 
-      # Buildozer 1.6.0 não tem a opção --spec na CLI; o construtor aceita
-      # o caminho do arquivo diretamente. Usa buildozer.play.spec (API 36 +
-      # p4a v2026.05.09) sem tocar no buildozer.spec do APK de teste.
+      # Bug de resolução de dependências do p4a v2026.05.09:
+      # 1. Sem restrição, o resolvedor escolhe a wheel BINÁRIA Android do
+      #    charset-normalizer 3.5.3 (cp314-android_24_arm64_v8a) no palco
+      #    arm64-v8a, que o pip do host rejeita.
+      # 2. Um bug de normalização de nomes em build.py::process_python_modules
+      #    (compara "charset_normalizer" contra "charset-normalizer") faz o
+      #    p4a re-adicionar a URL resolvida mesmo com o pacote já pinado nos
+      #    requirements; com o pin 3.4.1 do buildozer.play.spec isso viraria
+      #    conflito 3.4.1 vs 3.5.3 (erro "Cannot install ...").
+      # O PIP_CONSTRAINT força a resolução para a 3.4.1 (wheel pura
+      # py3-none-any), então a linha duplicada fica na MESMA versão do pin
+      # e o pip aceita. Pacotes não relacionados não são afetados.
       - name: Compilar AAB (release)
+        env:
+          PIP_CONSTRAINT: ${{ github.workspace }}/patches/p4a-constraints.txt
         run: |
           if [ -f "$RUNNER_TEMP/mof-upload.keystore" ]; then
             export P4A_RELEASE_KEYSTORE="$RUNNER_TEMP/mof-upload.keystore"

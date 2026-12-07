@@ -1,0 +1,5 @@
+# Linha de constraint lida pelo pip via PIP_CONSTRAINT (setado no
+# play-release.yml); mantém a resolução do charset-normalizer na 3.4.1,
+# wheel pura py3-none-any. Contexto no comentário do workflow e no
+# buildozer.play.spec.
+charset-normalizer==3.4.1
