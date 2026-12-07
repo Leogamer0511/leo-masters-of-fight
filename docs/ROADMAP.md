@@ -19,7 +19,7 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
 - **Esforço estimado:** médio. Reaproveita `combat.py` e a seleção de
   oponentes de `main.py`; o novo é a tela de bracket e o fluxo de fases.
 
-## 2. Modo Sobrevivência — **Planejado** (prioridade alta)
+## 2. Modo Sobrevivência — **Concluído** ✅ (prioridade alta)
 - Ondas infinitas de oponentes; a vida recupera apenas 20% entre ondas.
 - Energia especial carrega por onda; dificuldade escala por onda.
 - Contador de recorde local (melhor onda) salvo no perfil.
@@ -27,6 +27,9 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
   para não substituir o ranking de vitórias).
 - **Esforço estimado:** baixo/médio. É um loop de `start_vs` com estado
   entre lutas (vida parcial) — pequenas mudanças em `FightView` e `main`.
+- **Implementado em:** `main.py` (`start_survival`, `_run_advance`),
+  `combat.py` (`p1_hp_frac`), botão no menu + seleção de arena em modo
+  sobrevivência. Testes em `tests/test_runs.py`.
 
 ## 3. Missões Diárias — **Planejado** (prioridade média)
 - 3 missões por dia, geradas deterministicamente pela data (sem
@@ -58,13 +61,16 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
 - **Esforço estimado:** baixo/médio. A arena de "gravidade reduzida" é o
   único item com mudança de mecânica (constante de pulo por arena).
 
-## 6. Boss Rush — **Planejado** (prioridade baixa)
+## 6. Boss Rush — **Concluído** ✅ (prioridade baixa)
 - Desbloqueia ao completar a Campanha (Caminho dos Mestres).
 - Os 3 chefões (Mestre Sombra, Grão-Mestre Otto e OMEGA) em sequência,
   sem pausa, com 30% de vida recuperada entre lutas.
 - Recompensa: skin Lendária liberada + título no perfil.
-- **Esforço estimado:** baixo. É um fluxo fixo de `start_campaign`
-  encadeando os chefões com estado de vida compartilhado.
+- **Esforço estimado:** baixo. É um fluxo fixo encadeando os chefões com
+  estado de vida compartilhado.
+- **Implementado em:** `main.py` (`start_boss_rush`, `RUN_BOSSES`),
+  desbloqueio ao completar a Campanha, recompensa: 800 XP + título
+  "Caçador de Chefões" no perfil. Testes em `tests/test_runs.py`.
 
 ---
 

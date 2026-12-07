@@ -36,6 +36,8 @@ DEFAULT_SAVE = {
         "specials_landed": 0,
         "combos_max": 0,
         "fights": 0,
+        "survival_best": 0,
+        "boss_rush_cleared": False,
         "created": time.time(),
     },
     "selected_character": "garruk",
@@ -146,16 +148,19 @@ def add_character_xp(char_id, amount):
     return gained, cd["level"]
 
 
-def record_fight(win, ko, combo_max, char_id):
+def record_fight(win, ko, combo_max, char_id, points_delta=None):
+    """Registra a luta. points_delta=None usa o padrão (+25/-10 do ladder);
+    modos com vida compartilhada passam valores próprios (ex.: +1 por onda)."""
     p = state()["player"]
     p["fights"] += 1
     if win:
         p["wins"] += 1
-        p["points"] += 25
+        p["points"] += 25 if points_delta is None else points_delta
         character_data(char_id)["wins"] += 1
     else:
         p["losses"] += 1
-        p["points"] = max(0, p["points"] - 10)
+        p["points"] = max(0, p["points"] -
+                          (10 if points_delta is None else 0))
     if ko:
         p["kos"] += 1
     p["combos_max"] = max(p["combos_max"], int(combo_max))

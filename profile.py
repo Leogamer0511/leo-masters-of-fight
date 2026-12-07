@@ -52,6 +52,12 @@ class ProfileScreen(Screen):
             "Maior combo %d | Especiais acertados %d" %
             (p["wins"], p["losses"], p["kos"], p["fights"], p["combos_max"],
              p["specials_landed"]), dp(13)))
+        titles = ["Caçador de Chefões"] if \
+            p.get("boss_rush_cleared") else []
+        rl.add_widget(info_label(
+            "Sobrevivência — melhor onda: %d%s" %
+            (p.get("survival_best", 0),
+             "  |  Título: " + titles[0] if titles else ""), dp(13)))
 
         rl.add_widget(title_label("SEUS PERSONAGENS", dp(18)))
         grid = GridLayout(cols=1, spacing=dp(4), size_hint_y=None)

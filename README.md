@@ -48,6 +48,11 @@ tests/          # testes de lógica (sem interface)
 
 ## Conteúdo implementado
 
+- Modo **Sobrevivência**: ondas infinitas com dificuldade crescente
+  (normal → difícil → chefão), 20% de vida recuperada por onda, +1 ponto
+  de ranking por onda (teto de 10 por partida) e recorde salvo no perfil.
+- Modo **Boss Rush**: os 3 chefões em sequência com 30% de vida entre
+  lutas; desbloqueia ao completar a Campanha e concede 800 XP + título.
 - Combate 1x1 com dano real: alcance, startup/active/recovery, defesa (15% de
   dano), knockback, combos com janela de tempo, energia especial, projéteis
   (magos, dragões, robôs), KO, tempo de round, vitória/derrota/empate,

@@ -129,6 +129,10 @@ class MastersOfFightApp(App):
         self.sm.get_screen("char_select").mode = mode
         self.open_screen("char_select")
 
+    def open_arena_select(self, mode="vs"):
+        self.sm.get_screen("arena_select").mode = mode
+        self.open_screen("arena_select")
+
     # ------------------------------------------------------------- partidas
 
     def start_vs(self, char_id, arena_id):
@@ -162,6 +166,77 @@ class MastersOfFightApp(App):
                           self._on_fight_ended, boss=False,
                           context="club")
 
+    # ------------------------------------- modos com vida compartilhada
+
+    RUN_BOSSES = [("mestre_sombra", "forest"),
+                  ("grao_mestre", "castle"),
+                  ("omega", "masters")]
+
+    def start_survival(self, arena_id):
+        """Sobrevivência: ondas infinitas, 20% de vida recuperada por onda."""
+        self.context = "survival"
+        self.run = {"type": "survival", "wave": 1, "waves_cleared": 0,
+                    "arena": arena_id, "hp_frac": 1.0, "points": 0}
+        self._start_run_fight()
+
+    def start_boss_rush(self):
+        """Boss Rush: os 3 chefões em sequência, 30% de vida entre lutas."""
+        self.context = "boss_rush"
+        self.run = {"type": "boss_rush", "stage": 0, "hp_frac": 1.0}
+        self._start_run_fight()
+
+    def _start_run_fight(self):
+        run = self.run
+        cid = state()["selected_character"]
+        if run["type"] == "survival":
+            wave = run["wave"]
+            diff = "normal" if wave <= 2 else \
+                "hard" if wave <= 4 else "boss"
+            opp = self._pick_opponent(get_character(cid))
+            actions = {"menu": lambda: self.open_screen("menu"),
+                       "rematch": ("RECOMEÇAR", self._run_restart)}
+            if wave > 1:
+                actions["next"] = ("PRÓXIMA ONDA (%d)" % wave,
+                                   self._run_advance)
+            self.combat_setup(cid, opp["id"], run["arena"], diff,
+                              self._on_fight_ended, boss=(wave > 4),
+                              context="survival", actions=actions,
+                              p1_hp_frac=run["hp_frac"])
+        else:
+            stage = run["stage"]
+            boss_id, arena = self.RUN_BOSSES[stage]
+            actions = {"menu": lambda: self.open_screen("menu"),
+                       "rematch": ("RECOMEÇAR", self._run_restart)}
+            if stage > 0 and stage < len(self.RUN_BOSSES) - 1:
+                actions["next"] = ("PRÓXIMO CHEFÃO", self._run_advance)
+            self.combat_setup(cid, boss_id, arena, "boss",
+                              self._on_fight_ended, boss=True,
+                              context="boss_rush", actions=actions,
+                              p1_hp_frac=run["hp_frac"])
+
+    def _run_advance(self):
+        """Avança a run usando o resultado da última luta (vida parcial)."""
+        result = getattr(self, "last_result", None)
+        frac = (result or {}).get("p1_hp_frac", 1.0)
+        heal = 0.2 if self.run["type"] == "survival" else 0.3
+        if self.run["type"] == "survival":
+            self.run["wave"] += 1
+            self.run["hp_frac"] = min(1.0, frac + heal)
+        else:
+            if self.run["stage"] >= len(self.RUN_BOSSES) - 1:
+                self.open_screen("menu")   # run concluída
+                return
+            self.run["stage"] += 1
+            self.run["hp_frac"] = min(1.0, frac + heal)
+        self._start_run_fight()
+
+    def _run_restart(self):
+        """Recomeça a run do zero (após derrota)."""
+        if self.run["type"] == "survival":
+            self.start_survival(self.run["arena"])
+        else:
+            self.start_boss_rush()
+
     def start_campaign(self, stage_i):
         stage = CAMPAIGN[stage_i]
         self.campaign_stage = stage_i
@@ -172,14 +247,16 @@ class MastersOfFightApp(App):
                           context="campaign")
 
     def combat_setup(self, p1, p2, arena, diff, cb, boss=False,
-                     p2_name=None, context="vs"):
+                     p2_name=None, context="vs", actions=None,
+                     p1_hp_frac=None):
         self.context = context
-        actions = {"menu": lambda: self.open_screen("menu")}
-        if context == "campaign":
-            actions["next"] = ("PRÓXIMA FASE", self._campaign_next)
+        if actions is None:
+            actions = {"menu": lambda: self.open_screen("menu")}
+            if context == "campaign":
+                actions["next"] = ("PRÓXIMA FASE", self._campaign_next)
         combat = self.sm.get_screen("combat")
         combat.setup(p1, p2, arena, diff, cb, boss=boss, p2_name=p2_name,
-                     actions=actions)
+                     actions=actions, p1_hp_frac=p1_hp_frac)
         self.open_screen("combat")
 
     def _campaign_next(self):
@@ -192,9 +269,14 @@ class MastersOfFightApp(App):
     # ---------------------------------------------------------- recompensas
 
     def _on_fight_ended(self, result):
-        """Aplica XP, pontos, missões e progresso de campanha."""
+        """Aplica XP, pontos, missões e progresso de modos."""
         win = result["win"]
         char_id = result["char_id"]
+
+        if self.context in ("survival", "boss_rush"):
+            self._on_run_fight_ended(result)
+            return
+
         record_fight(win is True, result["ko"], result["combo_max"],
                      char_id)
         if win is True:
@@ -233,6 +315,37 @@ class MastersOfFightApp(App):
         if self.context == "friend" and win is True:
             from game_state import add_quick_message
             add_quick_message("Sistema", "Desafio aceito!")
+
+    def _on_run_fight_ended(self, result):
+        """Recompensas de sobrevivência/boss rush (vitórias e recordes)."""
+        win = result["win"] is True
+        char_id = result["char_id"]
+        delta = 0
+        if self.context == "survival":
+            if win:
+                self.run["waves_cleared"] += 1
+                if self.run["points"] < 10:
+                    self.run["points"] += 1
+                    delta = 1
+        record_fight(win, result["ko"], result["combo_max"], char_id,
+                     points_delta=delta)
+        add_player_xp(60 if win else 20)
+        add_character_xp(char_id, 45 if win else 15)
+        p = state()["player"]
+        if result.get("specials"):
+            p["specials_landed"] = p.get("specials_landed", 0) + \
+                result["specials"]
+        self.last_result = result
+        if self.context == "survival":
+            if win:
+                p["survival_best"] = max(p.get("survival_best", 0),
+                                         self.run["waves_cleared"])
+        else:  # boss_rush
+            if win and self.run["stage"] == len(self.RUN_BOSSES) - 1:
+                p["boss_rush_cleared"] = True
+                add_player_xp(800)
+                add_character_xp(char_id, 400)
+        save()
 
 
 if __name__ == "__main__":

@@ -353,7 +353,7 @@ class FightView(Widget):
     """Área do combate: cenário, sprites, HUD, entrada e loop do round."""
 
     def __init__(self, p1_id, p2_id, arena_id, difficulty, finish_callback,
-                 boss=False, p2_name=None, **kw):
+                 boss=False, p2_name=None, p1_hp_frac=None, **kw):
         super().__init__(**kw)
         from kivy.core.window import Window
         self.char1 = get_character(p1_id)
@@ -378,6 +378,9 @@ class FightView(Widget):
         self.joy_origin = (0, 0)
 
         self.f1 = Fighter(self.char1, 200, 1, is_player=True)
+        if p1_hp_frac is not None:
+            # modos com vida compartilhada (sobrevivência/boss rush)
+            self.f1.hp = max(1.0, self.f1.max_hp * min(1.0, p1_hp_frac))
         self.f2 = Fighter(self.char2, 900, -1, char_id=p2_id, boss=boss)
         if p2_name:
             self.p2_label = p2_name
@@ -646,6 +649,7 @@ class FightView(Widget):
             "ko": self.f1.hp <= 0 or self.f2.hp <= 0,
             "combo_max": self.f1.combo_max,
             "specials": self.specials_landed,
+            "p1_hp_frac": self.f1.hp / max(1, self.f1.max_hp),
             "time": round(ROUND_TIME - self.time_left, 1),
         }
         if self.finish_callback:
@@ -787,17 +791,19 @@ class CombatScreen(Screen):
         self.actions = {}
 
     def setup(self, p1_id, p2_id, arena_id, difficulty, finish_callback,
-              boss=False, p2_name=None, actions=None):
+              boss=False, p2_name=None, actions=None, p1_hp_frac=None):
         self.actions = actions or {}
         self._kwargs = dict(p1_id=p1_id, p2_id=p2_id, arena_id=arena_id,
                             difficulty=difficulty,
                             finish_callback=finish_callback, boss=boss,
-                            p2_name=p2_name, actions=self.actions)
+                            p2_name=p2_name, actions=self.actions,
+                            p1_hp_frac=p1_hp_frac)
         self.clear_widgets()
         if self.view:
             self.view.close()
         self.view = FightView(p1_id, p2_id, arena_id, difficulty,
-                              finish_callback, boss=boss, p2_name=p2_name)
+                              finish_callback, boss=boss, p2_name=p2_name,
+                              p1_hp_frac=p1_hp_frac)
         self.add_widget(self.view)
         audio.play_music(self.view.arena["music"])
 
@@ -862,7 +868,8 @@ class CombatScreen(Screen):
         if result["win"] is not False and self.actions.get("next"):
             label, cb = self.actions["next"]
             buttons.append((label, cb))
-        buttons.append(("REVANCHE", self._restart))
+        rematch = self.actions.get("rematch") or ("REVANCHE", self._restart)
+        buttons.append((rematch[0], rematch[1]))
         buttons.append(("MENU", self._quit))
         title = ("VITÓRIA!" if result["win"] else
                  "DERROTA" if result["win"] is False else "EMPATE")
