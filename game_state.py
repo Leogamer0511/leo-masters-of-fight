@@ -38,6 +38,7 @@ DEFAULT_SAVE = {
         "fights": 0,
         "survival_best": 0,
         "boss_rush_cleared": False,
+        "tournament_wins": 0,
         "created": time.time(),
     },
     "selected_character": "garruk",

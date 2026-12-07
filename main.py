@@ -5,6 +5,7 @@ gerenciador de telas com transição fade, e o fluxo de partidas (VS, treino
 com amigos, desafio de clube e campanha), incluindo recompensas.
 """
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,11 +28,13 @@ from audio import audio
 from combat import CombatScreen
 from game_state import (state, save, record_fight, add_player_xp,
                         add_character_xp, club_mission_progress,
-                        add_club_points, character_data)
+                        add_club_points, character_data, add_points,
+                        unlock_skin)
 from characters import get_character, is_character_unlocked
 from settings import difficulty
 from menus import (MainMenuScreen, ArenaSelectScreen, CharacterSelectScreen,
-                   CampaignScreen, RankingScreen, SettingsScreen, CAMPAIGN)
+                   CampaignScreen, RankingScreen, SettingsScreen,
+                   TournamentScreen, pairs, CAMPAIGN)
 from profile import ProfileScreen
 from friends import FriendsScreen
 from clubs import ClubsScreen
@@ -108,12 +111,14 @@ class MastersOfFightApp(App):
             "campaign": CampaignScreen, "ranking": RankingScreen,
             "settings": SettingsScreen, "profile": ProfileScreen,
             "friends": FriendsScreen, "clubs": ClubsScreen,
+            "tournament": TournamentScreen,
         }
         for name, cls in screens.items():
             self.sm.add_widget(cls(name=name))
         combat = CombatScreen(name="combat")
         self.sm.add_widget(combat)
         self.campaign_stage = None
+        self.tournament = None
         return self.sm
 
     def _finish_loading(self):
@@ -237,6 +242,127 @@ class MastersOfFightApp(App):
         else:
             self.start_boss_rush()
 
+    # ------------------------------------------------------------- torneio
+
+    def start_tournament(self, size=8):
+        """Cria a chave da Copa Masters (8 ou 16 lutadores)."""
+        cid = state()["selected_character"]
+        from characters import CHARACTERS
+        unlocked = [c["id"] for c in CHARACTERS if is_character_unlocked(c)]
+        others = [x for x in unlocked if x != cid] or [cid]
+        pad = (others * ((size - 1) // len(others) + 1))[:size - 1]
+        entrants = [cid] + pad
+        random.shuffle(entrants)
+        self.tournament = {"size": size, "round": 0, "alive": True,
+                           "champion": None, "eliminated_round": None,
+                           "bracket": [entrants]}
+        self._open_tournament_screen()
+
+    def _open_tournament_screen(self):
+        self.sm.get_screen("tournament")._rebuild()
+        self.open_screen("tournament")
+
+    def _play_tournament_match(self):
+        """Partida real do jogador: dificuldade sobe até a final (chefão)."""
+        remaining = len(self.tournament["bracket"][self.tournament["round"]])
+        if remaining == 2:
+            diff, boss = "boss", True
+        elif remaining == 4:
+            diff, boss = "hard", False
+        else:
+            diff, boss = "normal", False
+        actions = {"menu": lambda: self.open_screen("menu"),
+                   "rematch": ("VOLTAR AO TORNEIO",
+                               self._open_tournament_screen)}
+        self.combat_setup(state()["selected_character"],
+                          self._tournament_opp(), "masters", diff,
+                          self._on_fight_ended, boss=boss,
+                          context="tournament", actions=actions)
+
+    def _tournament_opp(self):
+        cid = state()["selected_character"]
+        bracket = self.tournament["bracket"][self.tournament["round"]]
+        for a, b in pairs(bracket):
+            if cid == a:
+                return b
+            if cid == b:
+                return a
+        return bracket[-1]
+
+    def _simulate_match(self, c1, c2):
+        """Simula de verdade NPC vs NPC (Fighter + AIBrain, sem interface)."""
+        from combat import Fighter, BODY_HALF
+        from enemy_ai import AIBrain
+        d1, d2 = get_character(c1), get_character(c2)
+        f1 = Fighter(d1, 300, 1, char_id=c1)
+        f2 = Fighter(d2, 660, -1, char_id=c2)
+        b1 = AIBrain("hard", d1)
+        b2 = AIBrain("hard", d2)
+        arena_w, t = 960, 0.0
+        while t < 45 and f1.hp > 0 and f2.hp > 0:
+            dt = 1 / 60
+            t += dt
+            f1.update(dt, f2, arena_w, b1.think(f1, f2, dt))
+            f2.update(dt, f1, arena_w, b2.think(f2, f1, dt))
+            adx = abs(f2.x - f1.x)
+            if adx < BODY_HALF * 2 and "dash" not in (f1.state, f2.state) \
+                    and not f1.ko and not f2.ko:
+                push = (BODY_HALF * 2 - adx) / 2 + 0.5
+                s = 1 if f2.x >= f1.x else -1
+                f1.x = max(40, f1.x - push * s)
+                f2.x = max(40, min(arena_w - 40, f2.x + push * s))
+        if f2.hp <= 0 and (f1.hp > 0 or
+                           f1.hp / f1.max_hp >= f2.hp / f2.max_hp):
+            return c1
+        if f1.hp <= 0:
+            return c2
+        return c1 if f1.hp / f1.max_hp >= f2.hp / f2.max_hp else c2
+
+    def _advance_tournament(self, player_won):
+        """Aplica o resultado do jogador e simula as outras partidas da rodada."""
+        t = self.tournament
+        bracket = t["bracket"][t["round"]]
+        cid = state()["selected_character"]
+        winners = []
+        for a, b in pairs(bracket):
+            if cid in (a, b):
+                winners.append(cid if player_won else
+                               (b if cid == a else a))
+            else:
+                winners.append(self._simulate_match(a, b))
+        if not player_won:
+            t["alive"] = False
+            t["eliminated_round"] = t["round"]
+        elif len(winners) == 1:
+            t["champion"] = winners[0]
+        else:
+            t["bracket"].append(winners)
+            t["round"] += 1
+
+    def _on_tournament_fight_ended(self, result):
+        """Recompensas do torneio e avanço da chave."""
+        win = result["win"] is True
+        char_id = result["char_id"]
+        record_fight(win, result["ko"], result["combo_max"], char_id)
+        add_player_xp(100 if win else 30)
+        add_character_xp(char_id, 70 if win else 20)
+        p = state()["player"]
+        if result.get("specials"):
+            p["specials_landed"] = p.get("specials_landed", 0) + \
+                result["specials"]
+        if win:
+            self._advance_tournament(True)
+            if self.tournament["champion"]:
+                p["tournament_wins"] = p.get("tournament_wins", 0) + 1
+                add_player_xp(500)
+                add_character_xp(char_id, 300)
+                add_points(50)
+                unlock_skin(char_id, "torneio")
+        else:
+            self._advance_tournament(False)
+        save()
+        self._open_tournament_screen()
+
     def start_campaign(self, stage_i):
         stage = CAMPAIGN[stage_i]
         self.campaign_stage = stage_i
@@ -275,6 +401,9 @@ class MastersOfFightApp(App):
 
         if self.context in ("survival", "boss_rush"):
             self._on_run_fight_ended(result)
+            return
+        if self.context == "tournament":
+            self._on_tournament_fight_ended(result)
             return
 
         record_fight(win is True, result["ko"], result["combo_max"],

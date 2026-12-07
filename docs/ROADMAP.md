@@ -9,15 +9,22 @@ Legenda de status: **Planejado** → Em desenvolvimento → Concluído
 
 ---
 
-## 1. Modo Torneio / Copa — **Planejado** (prioridade alta)
-- Chave de 8 ou 16 lutadores, o jogador sempre na chave.
-- Oponentes sorteados entre personagens desbloqueados, dificuldade cresce
-  a cada fase (normal → difícil → chefão na final).
-- Tela de chaveamento (bracket) mostrando resultados das outras lutas.
-- Recompensas: XP alto na final + skin exclusiva do torneio (sem sorteio —
-  recompensa fixa e clara).
-- **Esforço estimado:** médio. Reaproveita `combat.py` e a seleção de
-  oponentes de `main.py`; o novo é a tela de bracket e o fluxo de fases.
+## 1. Modo Torneio / Copa — **Concluído** ✅ (prioridade alta)
+- Chave de 8 ou 16 lutadores; oponentes sorteados entre desbloqueados.
+- Dificuldade cresce a cada rodada (normal → difícil → chefão na final,
+  com chefão real de fases).
+- Tela de bracket (Oitavas/Quartas/Semifinal/Final) com vencedores e botão
+  JOGAR na partida do jogador; opção de abandonar.
+- Partidas NPC vs NPC simuladas de verdade (Fighter + AIBrain headless),
+  sem resultados falsos.
+- Derrota elimina na hora; o torneio em andamento fica só em memória
+  (sair do jogo encerra a chave — indicado na tela).
+- Recompensa fixa do título: 500 XP + 300 XP do personagem + 50 pontos +
+  skin **Torneio** para o lutador usado (sem sorteio).
+- **Implementado em:** `main.py` (`start_tournament`, `_simulate_match`,
+  `_advance_tournament`), `menus.py` (`TournamentScreen`), skin
+  "torneio" em `characters.py`, `tournament_wins` em `game_state.py`.
+  Testes em `tests/test_tournament.py`.
 
 ## 2. Modo Sobrevivência — **Concluído** ✅ (prioridade alta)
 - Ondas infinitas de oponentes; a vida recupera apenas 20% entre ondas.

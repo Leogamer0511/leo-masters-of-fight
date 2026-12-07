@@ -14,7 +14,8 @@ Skins: normal, evoluída (nível 5), dourada (nível 10), lendária
 (nível 15 + campanha completa). Sem aleatoriedade: o jogador vê exatamente
 como desbloquear cada uma.
 """
-from game_state import character_data, has_skill, is_character_unlocked
+from game_state import (character_data, has_skill, is_character_unlocked,
+                        state)
 
 
 def _hex(c):
@@ -37,15 +38,20 @@ def _palette(skin="normal", a="2E6FB7", b="1B3958", s="E8B58C", h="3A2A1A",
         B = _hex("2A0E5C")
         g = "FF6BF0"
         w = "F0F0FF"
+    elif skin == "torneio":
+        A = _hex("1C1C22")
+        B = _hex("5A0E12")
+        w = "B02020"
+        g = "FF3B30"
     return {
         "K": _hex(k), "S": _hex(s), "H": _hex(h), "A": A, "B": B,
         "W": _hex(w), "E": _hex(e), "G": _hex(g),
     }
 
 
-SKINS = ["normal", "evolved", "gold", "legendary"]
+SKINS = ["normal", "evolved", "gold", "legendary", "torneio"]
 SKIN_NAMES = {"normal": "Normal", "evolved": "Evoluída", "gold": "Dourada",
-              "legendary": "Lendária"}
+              "legendary": "Lendária", "torneio": "Torneio"}
 
 SKIN_UNLOCK = {
     "normal": ("Disponível", lambda cd: True),
@@ -53,6 +59,9 @@ SKIN_UNLOCK = {
     "gold": ("Personagem nível 10", lambda cd: cd["level"] >= 10),
     "legendary": ("Nível 15 + Campanha completa",
                   lambda cd: cd["level"] >= 15),
+    "torneio": ("Vença um Torneio",
+                lambda cd: state()["player"].get("tournament_wins",
+                                                 0) >= 1),
 }
 
 

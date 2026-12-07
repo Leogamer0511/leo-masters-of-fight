@@ -95,6 +95,7 @@ class MainMenuScreen(Screen):
         items = [
             ("LUTAR", lambda: app().open_screen("arena_select")),
             ("CAMINHO DOS MESTRES", lambda: app().open_screen("campaign")),
+            ("TORNEIO", lambda: app().open_screen("tournament")),
             ("SOBREVIVÊNCIA",
              lambda: app().open_arena_select("survival")),
             ("SELECIONAR PERSONAGEM", self._go_char_select),
@@ -420,6 +421,114 @@ class CampaignScreen(Screen):
                                 color=(0.6, 0.2, 0.2, 0.95)))
         rl.add_widget(retro_btn("VOLTAR",
                                 lambda: self._rebuild(), height=dp(44)))
+
+
+# ================================================================ TORNEIO
+
+def pairs(bracket):
+    """Divide a rodada da chave em partidas (a, b)."""
+    return [(bracket[i], bracket[i + 1])
+            for i in range(0, len(bracket) - 1, 2)]
+
+
+class TournamentScreen(Screen):
+    """COPA MASTERS: chave de eliminação com 8 ou 16 lutadores."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.layout = BoxLayout(orientation="vertical", padding=dp(20),
+                                spacing=dp(8))
+        self.add_widget(self.layout)
+        self.bind(on_pre_enter=lambda *a: self._rebuild())
+
+    def _round_name(self, matches):
+        return {1: "FINAL", 2: "SEMIFINAL", 4: "QUARTAS DE FINAL",
+                8: "OITAVAS DE FINAL"}.get(matches, "RODADA")
+
+    def _rebuild(self):
+        rl = self.layout
+        rl.clear_widgets()
+        t = app().tournament
+        rl.add_widget(title_label("COPA MASTERS", dp(26)))
+        if t is None:
+            rl.add_widget(info_label(
+                "Chave de eliminação direta. Perdeu, está fora!\n"
+                "Dificuldade sobe a cada rodada: NORMAL, DIFÍCIL e CHEFÃO "
+                "na final.\nRecompensa do título: 500 XP + 50 pontos + skin "
+                "Torneio para o lutador usado.", dp(13)))
+            self._new_buttons(rl)
+        else:
+            self._build_bracket(rl, t)
+        rl.add_widget(retro_btn("VOLTAR",
+                                lambda: app().open_screen("menu"),
+                                height=dp(44)))
+
+    def _new_buttons(self, rl):
+        grid = GridLayout(cols=2, spacing=dp(8), size_hint_y=None,
+                          height=dp(52))
+        grid.add_widget(retro_btn("TORNEIO 8",
+                                  lambda: app().start_tournament(8),
+                                  color=(0.6, 0.2, 0.2, 0.95)))
+        grid.add_widget(retro_btn("TORNEIO 16",
+                                  lambda: app().start_tournament(16),
+                                  color=(0.6, 0.2, 0.2, 0.95)))
+        rl.add_widget(grid)
+
+    def _build_bracket(self, rl, t):
+        cid = state()["selected_character"]
+        if t["champion"]:
+            champ = get_character(t["champion"])["name"]
+            rl.add_widget(info_label(
+                "★ CAMPEÃO DA COPA: %s! Título conquistado: 500 XP, "
+                "50 pontos e skin Torneio." % champ, dp(14)))
+        elif not t["alive"]:
+            name = self._round_name(
+                len(t["bracket"][t["eliminated_round"]]) // 2)
+            rl.add_widget(info_label(
+                "Você foi eliminado na %s. Crie um novo torneio!" % name,
+                dp(14)))
+        scroll = ScrollView()
+        grid = GridLayout(cols=1, spacing=dp(4), size_hint_y=None)
+        grid.bind(minimum_height=grid.setter("height"))
+        for r, bracket in enumerate(t["bracket"]):
+            grid.add_widget(info_label(
+                self._round_name(len(bracket) // 2), dp(13)))
+            for i, (a, b) in enumerate(pairs(bracket)):
+                na, nb = get_character(a)["name"], get_character(b)["name"]
+                winner = None
+                if r + 1 < len(t["bracket"]):
+                    winner = t["bracket"][r + 1][i]
+                elif t["champion"]:
+                    winner = t["champion"]
+                if winner:
+                    wn = get_character(winner)["name"]
+                    grid.add_widget(Button(
+                        text="%s vs %s — Vencedor: %s" % (na, nb, wn),
+                        size_hint=(1, None), height=dp(40), disabled=True,
+                        background_normal="", font_size=dp(13)))
+                elif cid in (a, b) and t["alive"]:
+                    grid.add_widget(retro_btn(
+                        "▶ %s vs %s — JOGAR" % (na, nb),
+                        lambda: app()._play_tournament_match(),
+                        height=dp(44), color=(0.15, 0.5, 0.3, 0.95)))
+                else:
+                    grid.add_widget(Button(
+                        text="%s vs %s (aguardando)" % (na, nb),
+                        size_hint=(1, None), height=dp(40), disabled=True,
+                        background_normal="", font_size=dp(13)))
+        scroll.add_widget(grid)
+        rl.add_widget(scroll)
+        if t["champion"] or not t["alive"]:
+            self._new_buttons(rl)
+        elif t["alive"]:
+            rl.add_widget(retro_btn(
+                "ABANDONAR TORNEIO",
+                lambda: self._abandon(), height=dp(44),
+                color=(0.6, 0.2, 0.2, 0.95)))
+
+    def _abandon(self):
+        app().tournament = None
+        self._rebuild()
 
 
 # ================================================================ RANKING
