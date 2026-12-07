@@ -1,0 +1,30 @@
+name: Build EXE (Windows)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências (Kivy + PyInstaller)
+        run: |
+          pip install kivy[base]==2.3.2 pyinstaller
+
+      - name: Compilar EXE (PyInstaller)
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name MastersOfFight main.py
+
+      - name: Publicar EXE como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masters-of-fight-exe
+          path: dist/MastersOfFight.exe
+          if-no-files-found: error

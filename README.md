@@ -9,9 +9,14 @@ Jogo de luta 2D retrô (8-bit/16-bit) feito em **Python + Kivy**.
 ## Como rodar no PC
 
 ```bash
-pip install kivy==2.3.2
+pip install kivy[base]==2.3.2
 python main.py
 ```
+
+Para distribuir como programa de verdade, o workflow **Actions → Build EXE
+(Windows)** gera um `MastersOfFight.exe` único (detalhes em
+[docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)); o APK Android fica em
+[docs/BUILD_ANDROID.md](docs/BUILD_ANDROID.md).
 
 ## Como gerar o APK (Android)
 
@@ -53,6 +58,7 @@ game_state.py   # save/load JSON e progressão
 assets/         # sprites, animações, music, sfx, scenarios (gerados)
 docs/MULTIPLAYER.md  # arquitetura online futura
 docs/BUILD_ANDROID.md  # guia para gerar o APK
+docs/BUILD_WINDOWS.md  # guia para rodar/gerar o EXE
 tests/          # testes de lógica (sem interface)
 ```
 
