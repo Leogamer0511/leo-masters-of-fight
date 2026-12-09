@@ -68,7 +68,31 @@ jobs:
 
       - name: Decodificar keystore de upload (opcional)
         if: env.ANDROID_KEYSTORE_BASE64 != ''
-        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/mof-upload.keystore"
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "Tamanho bruto do segredo: ${#KS_B64} caracteres"
+          # Limpa qualquer sujeira da cópia/cola (espaços, tabs, quebras de
+          # linha Windows, aspas, BOM) mantendo só os caracteres do base64
+          CLEAN=$(printf '%s' "$KS_B64" | tr -cd 'A-Za-z0-9+/=')
+          echo "Tamanho após limpeza: ${#CLEAN} caracteres"
+          if [ $(( ${#CLEAN} % 4 )) -ne 0 ]; then
+            echo "##[warning]Tamanho não é múltiplo de 4 — o valor colado pode estar incompleto"
+          fi
+          printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/mof-upload.keystore"
+          echo "✓ keystore decodificada ($(stat -c%s "$RUNNER_TEMP/mof-upload.keystore") bytes)"
+          # Valida a keystore quando os segredos de alias/senha já existem
+          if [ -n "$KS_ALIAS" ] && [ -n "$KS_STORE_PASS" ]; then
+            keytool -list -keystore "$RUNNER_TEMP/mof-upload.keystore" \
+              -storepass "$KS_STORE_PASS" -alias "$KS_ALIAS" > /dev/null \
+              && echo "✓ keystore válida: alias e senha conferem!" \
+              || echo "##[warning]keystore decodificada, mas alias/senha NÃO conferem — confira os segredos"
+          else
+            echo "(alias/senha ainda não definidos como segredos — validação pulada)"
+          fi
 
       # Bugs de resolução de dependências do p4a v2026.05.09 (todos
       # contornados pelo PIP_CONSTRAINT abaixo, patches/p4a-constraints.txt):
