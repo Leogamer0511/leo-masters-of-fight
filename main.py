@@ -28,7 +28,7 @@ from audio import audio
 from combat import CombatScreen
 from game_state import (state, save, record_fight, add_player_xp,
                         add_character_xp, club_mission_progress,
-                        add_club_points, character_data, add_points,
+                        add_club_points, add_points,
                         unlock_skin, daily_progress)
 from characters import get_character, is_character_unlocked
 from settings import difficulty
@@ -428,8 +428,6 @@ class MastersOfFightApp(App):
                 base_xp = 100
             add_player_xp(base_xp)
             add_character_xp(char_id, int(base_xp * 0.7))
-            char_data = character_data(char_id)
-            char_data["xp"] += 0
         elif win is False:
             add_player_xp(25)
             add_character_xp(char_id, 15)

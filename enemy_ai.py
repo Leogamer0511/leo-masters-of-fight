@@ -56,9 +56,6 @@ class AIBrain:
 
     # ------------------------------------------------------------- fases
 
-    def update_phases(self, me, opp):
-        self.observe(me, opp)
-
     def observe(self, me, opp):
         """Atualiza fase do chefão e histórico do oponente."""
         self.opp_history.append({"state": opp.state, "hurt": opp.hurt_time,

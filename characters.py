@@ -64,7 +64,8 @@ SKIN_UNLOCK = {
     "evolved": ("Personagem nível 5", lambda cd: cd["level"] >= 5),
     "gold": ("Personagem nível 10", lambda cd: cd["level"] >= 10),
     "legendary": ("Nível 15 + Campanha completa",
-                  lambda cd: cd["level"] >= 15),
+                  lambda cd: cd["level"] >= 15 and
+                  state()["campaign"].get("cleared", False)),
     "torneio": ("Vença um Torneio",
                 lambda cd: state()["player"].get("tournament_wins",
                                                  0) >= 1),

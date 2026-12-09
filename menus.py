@@ -11,6 +11,7 @@ from kivy.uix.slider import Slider
 from kivy.uix.switch import Switch
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.image import Image
+from kivy.uix.modalview import ModalView
 
 from audio import audio
 from characters import (CHARACTERS, get_character, character_palette,
@@ -112,23 +113,31 @@ class MainMenuScreen(Screen):
             grid.add_widget(retro_btn(text, cb, color=ACCENT))
 
         # Boss Rush: desbloqueia ao completar a Campanha
-        if state()["player"].get("boss_rush_cleared") or \
-                state()["campaign"].get("cleared"):
-            grid.add_widget(retro_btn("BOSS RUSH",
-                                      lambda: app().start_boss_rush(),
-                                      color=(0.6, 0.2, 0.2, 0.95)))
+        self._grid = grid
+        self._boss_rush_locked_btn = None
+        if self._boss_rush_unlocked():
+            grid.add_widget(self._boss_rush_button())
         else:
-            locked = Button(text="BOSS RUSH 🔒 (complete a Campanha)",
-                            size_hint=(1, None), height=dp(52),
-                            disabled=True, background_normal="",
-                            bold=True, font_size=dp(14))
-            grid.add_widget(locked)
+            self._boss_rush_locked_btn = Button(
+                text="BOSS RUSH 🔒 (complete a Campanha)",
+                size_hint=(1, None), height=dp(52),
+                disabled=True, background_normal="",
+                bold=True, font_size=dp(14))
+            grid.add_widget(self._boss_rush_locked_btn)
 
         layout.add_widget(grid)
         self.char_line = info_label("", dp(13))
         layout.add_widget(self.char_line)
         self.add_widget(layout)
         self.bind(on_pre_enter=lambda *a: self._refresh())
+
+    def _boss_rush_unlocked(self):
+        return state()["player"].get("boss_rush_cleared") or \
+            state()["campaign"].get("cleared")
+
+    def _boss_rush_button(self):
+        return retro_btn("BOSS RUSH", lambda: app().start_boss_rush(),
+                         color=(0.6, 0.2, 0.2, 0.95))
 
     def _refresh(self):
         audio.play_music("menu")
@@ -143,6 +152,12 @@ class MainMenuScreen(Screen):
                  SKIN_NAMES[cd["skin"]]))
         except KeyError:
             self.char_line.text = "Lutador não encontrado"
+        if self._boss_rush_unlocked() and \
+                self._boss_rush_locked_btn is not None and \
+                self._boss_rush_locked_btn.parent:
+            self._grid.remove_widget(self._boss_rush_locked_btn)
+            self._grid.add_widget(self._boss_rush_button())
+            self._boss_rush_locked_btn = None
 
     def _go_char_select(self):
         app().open_char_select(mode="menu")
@@ -721,6 +736,24 @@ class SettingsScreen(Screen):
         self._refresh()
 
     def _reset_save(self, *a):
+        box = BoxLayout(orientation="vertical", padding=dp(16),
+                        spacing=dp(10))
+        box.add_widget(info_label(
+            "Apagar TODO o progresso (nível, pontos, personagens, "
+            "clubes)?\nEsta ação não pode ser desfeita.", dp(14)))
+        row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        modal = ModalView(size_hint=(0.7, 0.4), auto_dismiss=False)
+        row.add_widget(retro_btn("CANCELAR", modal.dismiss,
+                                 height=dp(44), color=ACCENT2))
+        row.add_widget(retro_btn("APAGAR", lambda: self._do_reset(modal),
+                                 height=dp(44),
+                                 color=(0.5, 0.15, 0.15, 0.95)))
+        box.add_widget(row)
+        modal.add_widget(box)
+        modal.open()
+
+    def _do_reset(self, modal):
         from game_state import reset
         reset()
+        modal.dismiss()
         self._refresh()

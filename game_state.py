@@ -92,8 +92,10 @@ def _merge(base, extra):
 
 def save():
     os.makedirs(data_dir(), exist_ok=True)
-    with open(SAVE_FILE, "w", encoding="utf-8") as f:
+    tmp = SAVE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(state(), f, ensure_ascii=False, indent=1)
+    os.replace(tmp, SAVE_FILE)
 
 
 def reset():
