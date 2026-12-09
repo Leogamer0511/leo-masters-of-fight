@@ -51,12 +51,18 @@ jobs:
       # secrets, ou o nome está diferente do esperado.
       - name: Diagnóstico dos segredos
         run: |
+          echo "Contexto secrets direto (true = o Actions enxerga o segredo):"
+          echo "  ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}"
+          echo "  ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}"
+          echo "  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}"
+          echo "  ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}"
+          echo "Env do workflow (via mapeamento no topo do arquivo):"
           for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
             val="${!s}"
             if [ -n "$val" ]; then
-              echo "$s: DEFINIDO (${#val} caracteres)"
+              echo "  $s: DEFINIDO (${#val} caracteres)"
             else
-              echo "$s: VAZIO"
+              echo "  $s: VAZIO"
             fi
           done
 
