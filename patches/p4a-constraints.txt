@@ -1,5 +1,20 @@
-# Linha de constraint lida pelo pip via PIP_CONSTRAINT (setado no
-# play-release.yml); mantém a resolução do charset-normalizer na 3.4.1,
-# wheel pura py3-none-any. Contexto no comentário do workflow e no
+# Constraints lidas pelo pip via PIP_CONSTRAINT (setado no play-release.yml);
+# valem para TODOS os pip invocados pelo p4a (resolução via dry-run, upgrade
+# de pip no venv e instalação real). Contexto no comentário do workflow e no
 # buildozer.play.spec.
+#
+# - charset-normalizer==3.4.1: só tem wheel pura py3-none-any (a 3.5.x tem
+#   wheel binária Android que o pip do host rejeita, e o bug de normalização
+#   de nomes do p4a re-adiciona a URL resolvida, conflitando com o pin do
+#   spec). Mantém a linha duplicada do p4a na mesma versão do pin.
+# - chardet==5.2.0: a 7.x publica wheels binárias mypyc (manylinux) que o
+#   pip da instalação real escolhe para o host, virando .so x86_64 dentro
+#   do pacote Android (não carrega no aparelho). A 5.2.0 é pura.
+# - pip<26: o p4a reusa o MESMO venv nos dois palcos e roda
+#   `pip install -U pip` em cada um; sobre o 25.3 do ensurepip, o pip 26.x
+#   deixa o venv com arquivos mistos e o pip quebra na importação
+#   (ImportError: cannot import name 'capture_logging'). Mantém o pip na
+#   mesma série 25 do ensurepip.
 charset-normalizer==3.4.1
+chardet==5.2.0
+pip<26

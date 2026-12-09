@@ -137,6 +137,14 @@ do arquivo vai direto no construtor.)
   versões diferentes. O `PIP_CONSTRAINT` do workflow resolve: força a
   resolução para a 3.4.1, então a linha duplicada fica na mesma versão do
   pin e o pip aceita.
+- **`.so x86_64` dentro do pacote Android** (ex.: `chardet/models/*.cpython-314-x86_64-linux-gnu.so`):
+  o `chardet` 7.x publica wheels binárias mypyc; o pip da instalação real
+  (que roda sem flags de plataforma) escolhe a manylinux para o host. O
+  `PIP_CONSTRAINT` fixa `chardet==5.2.0` (pura).
+- **`ImportError: cannot import name 'capture_logging' from 'pip._internal.utils.logging'`**:
+  o p4a reusa o mesmo venv nos dois palcos e roda `pip install -U pip` em
+  cada um; com um pip novo no PyPI (26.x) sobre o 25.3 do ensurepip, o
+  venv fica com arquivos mistos. O `PIP_CONSTRAINT` mantém `pip<26`.
 - **Erro de compilação**: verifique o log do workflow no Actions; as
   causas mais comuns são mudanças de dependência do SDK (o script
   `tools/prepare_android_sdk.sh` fixa versões estáveis de propósito).
