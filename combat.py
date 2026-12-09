@@ -616,7 +616,7 @@ class FightView(Widget):
                 and not f2.ko:
             push = (BODY_HALF * 2 - adx) / 2 + 0.5
             s = 1 if dx >= 0 else -1
-            f1.x = max(40, f1.x - push * s)
+            f1.x = max(40, min(self.width - 40, f1.x - push * s))
             f2.x = max(40, min(self.width - 40, f2.x + push * s))
 
     def _check_round_end(self):
@@ -703,6 +703,8 @@ class FightView(Widget):
                     + 14 and p["y"] < target.y + 110:
                 real, defended = target.take_damage(
                     p["dmg"], p["kb"], 1 if p["vx"] > 0 else -1)
+                if p["owner"] is self.f1 and p["owner"].is_special:
+                    self.specials_landed += 1
                 self.projectiles.remove(p)
                 gy = self.height * 0.16
                 self._floater(p["x"], gy + p["y"] + 24,

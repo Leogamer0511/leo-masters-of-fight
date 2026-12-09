@@ -8,6 +8,7 @@ sem dependências externas.
 """
 import math
 import os
+import random
 import struct
 import wave
 
@@ -50,12 +51,11 @@ def _triangle(freq, dur, vol=0.5):
 
 
 def _noise(dur, vol=0.5, decay=True):
-    import random
-    random.seed(7)
+    rng = random.Random(7)  # RNG local: não altera a aleatoriedade do jogo
     n = int(SR * dur)
     out = []
     for i in range(n):
-        v = random.uniform(-1, 1)
+        v = rng.uniform(-1, 1)
         if decay:
             v *= (1 - i / n)
         out.append(v * vol)
