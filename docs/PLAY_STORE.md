@@ -125,9 +125,18 @@ do arquivo vai direto no construtor.)
   bug conhecido do p4a v2026.05.09 — a receita Kivy pede `requests` como
   dependência pure-Python, e o resolvedor do p4a pinna a wheel binária
   Android do `charset-normalizer` no requirements.txt; o pip do venv do
-  build (host linux) a rejeita. Já contornado fixando
-  `charset-normalizer==3.4.1` (wheel pura `py3-none-any`) no
-  `buildozer.play.spec`.
+  build (host linux) a rejeita. Contornado com duas camadas (não remova
+  nenhuma): `charset-normalizer==3.4.1` (wheel pura `py3-none-any`) no
+  `buildozer.play.spec` e `PIP_CONSTRAINT` apontando para
+  `patches/p4a-constraints.txt` no workflow *Build AAB (Play Store)*.
+- **`Cannot install charset-normalizer 3.5.3 ... and charset-normalizer==3.4.1`**:
+  outro sintoma do mesmo p4a — um bug de normalização de nomes em
+  `build.py::process_python_modules` (compara `charset_normalizer` contra
+  `charset-normalizer`) faz o p4a re-adicionar a URL da versão resolvida
+  mesmo com o pacote já pinado nos requirements, gerando duas linhas com
+  versões diferentes. O `PIP_CONSTRAINT` do workflow resolve: força a
+  resolução para a 3.4.1, então a linha duplicada fica na mesma versão do
+  pin e o pip aceita.
 - **Erro de compilação**: verifique o log do workflow no Actions; as
   causas mais comuns são mudanças de dependência do SDK (o script
   `tools/prepare_android_sdk.sh` fixa versões estáveis de propósito).

@@ -11,11 +11,15 @@ version = 0.1.0
 source.exclude_dirs = tests,docs,tools,assets/animations,assets/scenarios,assets/sprites,__pycache__
 
 # charset-normalizer fixado: é dependência transitiva do `requests`
-# (python_depends da receita Kivy no p4a v2026.05.09). Sem o pin, o
-# resolvedor do p4a escolhe a wheel BINÁRIA Android do 3.5.3
-# (cp314-android_24_arm64_v8a) e o pip do venv host a rejeita, quebrando
-# o build com "not a supported wheel on this platform". A 3.4.1 só tem
-# wheel py3-none-any (pura), que instala em qualquer plataforma.
+# (python_depends da receita Kivy no p4a v2026.05.09) e tem dois problemas
+# de resolução nesse p4a: (1) sem restrição, o resolvedor escolhe a wheel
+# BINÁRIA Android do 3.5.3 (cp314-android_24_arm64_v8a) no palco arm64-v8a,
+# rejeitada pelo pip do host; (2) um bug de normalização de nomes
+# (hífen vs underscore em build.py::process_python_modules) faz o p4a
+# re-adicionar a URL da versão resolvida mesmo com o pacote já nos
+# requirements, o que conflitaria 3.4.1 vs 3.5.3. O pin aqui + o
+# PIP_CONSTRAINT no play-release.yml (patches/p4a-constraints.txt)
+# mantêm tudo na 3.4.1, que só tem wheel pura py3-none-any.
 requirements = python3,kivy==2.3.2,charset-normalizer==3.4.1
 
 orientation = landscape
