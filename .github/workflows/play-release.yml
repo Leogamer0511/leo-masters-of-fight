@@ -49,7 +49,8 @@ jobs:
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/mof-upload.keystore"
 
-      # Bug de resolução de dependências do p4a v2026.05.09:
+      # Bugs de resolução de dependências do p4a v2026.05.09 (todos
+      # contornados pelo PIP_CONSTRAINT abaixo, patches/p4a-constraints.txt):
       # 1. Sem restrição, o resolvedor escolhe a wheel BINÁRIA Android do
       #    charset-normalizer 3.5.3 (cp314-android_24_arm64_v8a) no palco
       #    arm64-v8a, que o pip do host rejeita.
@@ -57,10 +58,18 @@ jobs:
       #    (compara "charset_normalizer" contra "charset-normalizer") faz o
       #    p4a re-adicionar a URL resolvida mesmo com o pacote já pinado nos
       #    requirements; com o pin 3.4.1 do buildozer.play.spec isso viraria
-      #    conflito 3.4.1 vs 3.5.3 (erro "Cannot install ...").
-      # O PIP_CONSTRAINT força a resolução para a 3.4.1 (wheel pura
-      # py3-none-any), então a linha duplicada fica na MESMA versão do pin
-      # e o pip aceita. Pacotes não relacionados não são afetados.
+      #    conflito 3.4.1 vs 3.5.3 (erro "Cannot install ..."). O constraint
+      #    mantém a URL na MESMA versão do pin e o pip aceita.
+      # 3. chardet 7.x publica wheels binárias mypyc; o pip da instalação
+      #    real (sem flags de plataforma) escolhe a manylinux x86_64 e o
+      #    pacote Android sai com .so x86_64, que não carrega no aparelho.
+      #    O constraint fixa chardet 5.2.0 (pura).
+      # 4. O p4a reusa o MESMO venv nos dois palcos e roda `pip install -U
+      #    pip` em cada um; desde 2026-12-08 o pip 26.x sobre o 25.3 do
+      #    ensurepip deixa o venv com arquivos mistos e o pip quebra na
+      #    importação (ImportError: capture_logging). O constraint mantém
+      #    pip<26 na mesma série do ensurepip.
+      # Pacotes não relacionados não são afetados.
       - name: Compilar AAB (release)
         env:
           PIP_CONSTRAINT: ${{ github.workspace }}/patches/p4a-constraints.txt

@@ -18,8 +18,8 @@ source.exclude_dirs = tests,docs,tools,assets/animations,assets/scenarios,assets
 # (hífen vs underscore em build.py::process_python_modules) faz o p4a
 # re-adicionar a URL da versão resolvida mesmo com o pacote já nos
 # requirements, o que conflitaria 3.4.1 vs 3.5.3. O pin aqui + o
-# PIP_CONSTRAINT no play-release.yml (patches/p4a-constraints.txt)
-# mantêm tudo na 3.4.1, que só tem wheel pura py3-none-any.
+# PIP_CONSTRAINT no play-release.yml (patches/p4a-constraints.txt, que
+# também fixa chardet 5.2.0 pura e pip<26) mantêm tudo consistente.
 requirements = python3,kivy==2.3.2,charset-normalizer==3.4.1
 
 orientation = landscape
