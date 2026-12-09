@@ -56,6 +56,28 @@ impossível atualizar o app). O arquivo é gerado no Java JDK
 
 ## 3. Configurar os segredos no GitHub
 
+### Jeito fácil: script automático (Windows)
+
+O script `tools/configurar_keystore_windows.bat` faz **tudo** de uma vez:
+gerar a keystore (passo 2), converter para base64 e gravar os 4 segredos
+direto no repositório via GitHub CLI. Baixe o arquivo (botão *Download
+raw file* na página do arquivo no GitHub), coloque numa pasta vazia,
+dê dois cliques (ou rode no Prompt de Comando) e siga as instruções.
+
+Requisitos (o próprio script avisa se faltar algo e ensina o comando):
+
+```bat
+winget install EclipseAdoptium.Temurin.17.JDK
+winget install GitHub.cli
+gh auth login
+```
+
+Ao final ele mostra `gh secret list` confirmando os 4 segredos e salva
+`masters-of-fight-senha.txt` com a senha gerada (se você pedir para o
+script gerar). Depois é só disparar o workflow *Build AAB (Play Store)*.
+
+### Jeito manual
+
 Em *Settings → Secrets and variables → Actions → New repository secret*:
 
 | Segredo | Valor |
