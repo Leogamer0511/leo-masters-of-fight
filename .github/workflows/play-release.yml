@@ -45,6 +45,21 @@ jobs:
           ANDROID_PLATFORM=android-36 ANDROID_BUILD_TOOLS=36.0.0 \
             bash tools/prepare_android_sdk.sh
 
+      # Diagnóstico: mostra quais segredos o workflow enxerga (só nome e
+      # tamanho, nunca o valor). Se algum aparecer VAZIO, o segredo não
+      # está em Settings → Secrets and variables → Actions → Repository
+      # secrets, ou o nome está diferente do esperado.
+      - name: Diagnóstico dos segredos
+        run: |
+          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+            val="${!s}"
+            if [ -n "$val" ]; then
+              echo "$s: DEFINIDO (${#val} caracteres)"
+            else
+              echo "$s: VAZIO"
+            fi
+          done
+
       - name: Decodificar keystore de upload (opcional)
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/mof-upload.keystore"
