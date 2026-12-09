@@ -1,0 +1,101 @@
+name: Agente de CI
+
+# Agente de monitoramento de CI: quando um dos workflows abaixo falha,
+# coleta os logs do run e comenta no PR (ou no commit) com um resumo
+# da falha. Precisa estar no branch padrão para o evento workflow_run
+# disparar.
+
+on:
+  workflow_run:
+    workflows:
+      - Testes
+      - Build APK (Android)
+      - Build EXE (Windows)
+      - Build AAB (Play Store)
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  reportar-falha:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'failure'
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      MARKER: ci-agent
+
+    steps:
+      - name: Coletar jobs e logs com falha
+        run: |
+          mkdir -p /tmp/ci-agent
+          gh run view "$RUN_ID" --repo "$REPO" --json jobs \
+            --jq '.jobs[] | select(.conclusion == "failure")
+                  | "### Job com falha: `" + .name + "`\n" +
+                    ([.steps[] | select(.conclusion == "failure")
+                      | "- passo com falha: `" + .name + "`"] | join("\n"))' \
+            > /tmp/ci-agent/jobs.md 2>/dev/null || true
+          gh run view "$RUN_ID" --repo "$REPO" --log-failed \
+            > /tmp/ci-agent/logs.txt 2>/dev/null || true
+          tail -n 120 /tmp/ci-agent/logs.txt \
+            | sed -e 's/\x1b\[[0-9;]*[a-zA-Z]//g' \
+                   -e 's/\^\[\[[0-9;]*[a-zA-Z]//g' -e 's/\r$//' \
+            | head -c 12000 > /tmp/ci-agent/excerpt.txt 2>/dev/null || true
+
+      - name: Encontrar PR aberto do branch
+        run: |
+          PR=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open \
+                 --json number --jq '.[0].number' 2>/dev/null || true)
+          echo "PR_NUMBER=$PR" >> "$GITHUB_ENV"
+
+      - name: Montar comentário
+        run: |
+          {
+            echo "<!-- $MARKER:$RUN_ID -->"
+            echo "## 🤖 Agente de CI — falha detectada"
+            echo ""
+            echo "O workflow **$WORKFLOW_NAME** falhou no branch \`$BRANCH\` (commit \`${SHA:0:7}\`)."
+            echo ""
+            echo "🔗 [Abrir run]($RUN_URL)"
+            if [ -s /tmp/ci-agent/jobs.md ]; then
+              echo ""
+              cat /tmp/ci-agent/jobs.md
+            fi
+            if [ -s /tmp/ci-agent/excerpt.txt ]; then
+              echo ""
+              echo "<details><summary>Últimas linhas dos logs com falha</summary>"
+              echo ""
+              echo '````text'
+              cat /tmp/ci-agent/excerpt.txt
+              echo '````'
+              echo ""
+              echo "</details>"
+            fi
+          } > /tmp/ci-agent/comment.md
+
+      - name: Comentar no PR ou no commit
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            if gh api "repos/$REPO/issues/$PR_NUMBER/comments" --jq '.[].body' \
+               | grep -qF "<!-- $MARKER:$RUN_ID -->"; then
+              echo "Comentário para o run $RUN_ID já existe; ignorando."
+              exit 0
+            fi
+            gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file /tmp/ci-agent/comment.md
+          else
+            if gh api "repos/$REPO/commits/$SHA/comments" --jq '.[].body' \
+               | grep -qF "<!-- $MARKER:$RUN_ID -->"; then
+              echo "Comentário para o run $RUN_ID já existe; ignorando."
+              exit 0
+            fi
+            gh api --method POST "repos/$REPO/commits/$SHA/comments" -F body=@/tmp/ci-agent/comment.md > /dev/null
+          fi
