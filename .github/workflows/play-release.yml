@@ -66,14 +66,32 @@ jobs:
             fi
           done
 
-      - name: Decodificar keystore de upload (opcional)
-        if: env.ANDROID_KEYSTORE_BASE64 != ''
+      - name: Preparar credenciais de assinatura (segredos individuais ou pacote único)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KS_STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUNDLE: ${{ secrets.PLAY_STORE_KEY_BUNDLE }}
         run: |
           set -euo pipefail
+          # Preferência: segredos individuais. Se estiverem ausentes, usa o
+          # segredo único PLAY_STORE_KEY_BUNDLE (qualquer layout) e extrai:
+          #  - o token gigante base64 (>=200 chars)
+          #  - o alias (linha ANDROID_KEY_ALIAS)
+          #  - as senhas (tokens hex de 32)
+          if [ -z "$KS_B64" ] && [ -n "$BUNDLE" ]; then
+            echo "Segredos individuais ausentes — extraindo do PLAY_STORE_KEY_BUNDLE..."
+            KS_B64=$(printf '%s' "$BUNDLE" | grep -oE '[A-Za-z0-9+/=]{200,}' | head -1 || true)
+            KS_ALIAS=$(printf '%s' "$BUNDLE" | sed -n 's/.*ANDROID_KEY_ALIAS[[:space:]]*//p' | head -1 | tr -d '[:space:]' || true)
+            KS_STORE_PASS=$(printf '%s' "$BUNDLE" | grep -oE '[0-9a-f]{32}' | head -1 || true)
+            KS_KEY_PASS=$(printf '%s' "$BUNDLE" | grep -oE '[0-9a-f]{32}' | tail -1 || true)
+            echo "Extraído do pacote: base64=${#KS_B64} chars, alias=${#KS_ALIAS} chars, senhas=${#KS_STORE_PASS}/${#KS_KEY_PASS} chars"
+          fi
+          if [ -z "$KS_B64" ]; then
+            echo "(nenhuma keystore disponível — o .aab sairá NÃO ASSINADO)"
+            exit 0
+          fi
           echo "Tamanho bruto do segredo: ${#KS_B64} caracteres"
           # Limpa qualquer sujeira da cópia/cola (espaços, tabs, quebras de
           # linha Windows, aspas, BOM) mantendo só os caracteres do base64
@@ -84,7 +102,7 @@ jobs:
           fi
           printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/mof-upload.keystore"
           echo "✓ keystore decodificada ($(stat -c%s "$RUNNER_TEMP/mof-upload.keystore") bytes)"
-          # Valida a keystore quando os segredos de alias/senha já existem
+          # Valida a keystore quando alias/senha estão disponíveis
           if [ -n "$KS_ALIAS" ] && [ -n "$KS_STORE_PASS" ]; then
             keytool -list -keystore "$RUNNER_TEMP/mof-upload.keystore" \
               -storepass "$KS_STORE_PASS" -alias "$KS_ALIAS" > /dev/null \
@@ -93,6 +111,11 @@ jobs:
           else
             echo "(alias/senha ainda não definidos como segredos — validação pulada)"
           fi
+          # Publica para os steps seguintes (assim o build não precisa ler
+          # os segredos de novo e funciona igual nas duas fontes)
+          echo "KS_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+          echo "KS_STORE_PASS=$KS_STORE_PASS" >> "$GITHUB_ENV"
+          echo "KS_KEY_PASS=$KS_KEY_PASS" >> "$GITHUB_ENV"
 
       # Bugs de resolução de dependências do p4a v2026.05.09 (todos
       # contornados pelo PIP_CONSTRAINT abaixo, patches/p4a-constraints.txt):
@@ -121,9 +144,9 @@ jobs:
         run: |
           if [ -f "$RUNNER_TEMP/mof-upload.keystore" ]; then
             export P4A_RELEASE_KEYSTORE="$RUNNER_TEMP/mof-upload.keystore"
-            export P4A_RELEASE_KEYALIAS="$ANDROID_KEY_ALIAS"
-            export P4A_RELEASE_KEYSTORE_PASSWD="$ANDROID_KEYSTORE_PASSWORD"
-            export P4A_RELEASE_KEYALIAS_PASSWD="$ANDROID_KEY_PASSWORD"
+            export P4A_RELEASE_KEYALIAS="$KS_ALIAS"
+            export P4A_RELEASE_KEYSTORE_PASSWD="$KS_STORE_PASS"
+            export P4A_RELEASE_KEYALIAS_PASSWD="$KS_KEY_PASS"
             echo "Assinando o bundle com o keystore dos segredos..."
           else
             echo "Sem keystore nos segredos: gerando .aab NÃO ASSINADO (teste)."
