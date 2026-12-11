@@ -46,12 +46,11 @@ a { color: var(--orange2); }
 .kicker { color: var(--amber); font-size: .85rem; margin-bottom: 12px; }
 .logo { line-height: 0; }
 .logo-img {
-  width: clamp(200px, 55vw, 440px);
+  width: clamp(220px, 60vw, 420px);
   height: auto;
-  image-rendering: pixelated;
   filter:
-    drop-shadow(0 0 16px rgba(255, 140, 26, .55))
-    drop-shadow(0 0 42px rgba(255, 140, 26, .25));
+    drop-shadow(0 0 14px rgba(255, 140, 26, .5))
+    drop-shadow(0 0 38px rgba(255, 140, 26, .22));
 }
 .tagline { margin-top: 14px; color: var(--txt-dim); font-size: 1.1rem; }
 .cta { margin-top: 26px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
