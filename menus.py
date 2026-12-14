@@ -31,13 +31,15 @@ DIFF_LABELS = {"easy": "FÁCIL", "normal": "NORMAL", "hard": "DIFÍCIL",
                "boss": "CHEFÃO"}
 
 
-def retro_btn(text, cb, height=None, color=ACCENT, size_hint=(1, None),
-              font_size=None):
+def retro_btn(text, cb, height=None, width=None, color=ACCENT,
+              size_hint=(1, None), font_size=None):
     height = dp(52) if height is None else height
     font_size = dp(18) if font_size is None else font_size
     btn = Button(text=text, size_hint=size_hint, height=height,
                  background_normal="", bold=True, font_size=font_size,
                  background_color=color)
+    if width is not None:
+        btn.width = width
     btn.bind(on_press=lambda *a: (audio.play_sfx("click"), cb()))
     return btn
 
